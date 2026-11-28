@@ -42,8 +42,8 @@ sudo apt update
 sudo apt install arklight-installer
 ```
 
-This installs `arklight` on Debian-based Linux systems and registers
-the APT source, so future updates are a plain `sudo apt update`.
+This installs `ARKlight Installer` on Debian-based Linux systems and registers
+the APT source, so future updates are a plain `sudo apt update`. `ARKlight Installer` is a GUI app for people to easily install, uninstall and manage ARKlight. 
 
 Already on a git checkout or editable (`pip install -e .`) install?
 `arklight --upgrade-alpha` switches it over in place -- see
