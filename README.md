@@ -119,4 +119,4 @@ or later plus the ARKlight Additional Terms.
 
 **Forks of ARKlight.** If you distribute the compiler's source or a work based on it, keep a visible "Based on ARKlight" or "Powered by ARKlight" notice alongside the usual GPL notices.
 
-**carklight**, the separate C library, has its own license (GPL-3.0 plus a linking exception). refer to its own [license](https://github.com/ARKlight-Ecosystem/C_ARKlight/blob/main/LICENSE)
+**C_ARKlight**, the separate C library, has its own license (GPL-3.0 plus a linking exception). refer to its own [license](https://github.com/ARKlight-Ecosystem/C_ARKlight/blob/main/LICENSE)
