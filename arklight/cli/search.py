@@ -529,7 +529,7 @@ def search_component(query: str, *, limit: int = 5, near: str | None = None) -> 
     if not suggestions:
         return (
             f"No component named {query!r} found, and nothing close enough "
-            f"to suggest. Run `arklight --search <partial-name>` with a "
+            f"to suggest. Run `arklight search <partial-name>` with a "
             f"shorter fragment, or see docs/Foundational/ARCHITECTURE.md for the full "
             f"component list."
         )
