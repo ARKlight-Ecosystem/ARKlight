@@ -67,7 +67,7 @@ whether it fits your project.
 > [Rei] Showing their support (eg: Stars, Forks, and such?) it motivates him.
 
 ARKlight is under active development. Status lives in exactly one
-place per kind of record: [`CHANGELOG.md`](https://github.com/ARKlight-Ecosystem/ARKlight/tree/main/docs/version%20history) for version
+place per kind of record: [`Version History/Readme.md`](https://github.com/ARKlight-Ecosystem/ARKlight/tree/main/docs/version%20history) for version
 history, [`PROGRESS.md`](https://github.com/ARKlight-Ecosystem/ARKlight/blob/main/PROGRESS.md) for the current snapshot and
 what's next, and [`docs/Foundational/ARCHITECTURE.md`](https://github.com/ARKlight-Ecosystem/ARKlight/blob/main/docs/Foundational/ARCHITECTURE.md)
 for the milestone roadmap. This page deliberately states no version
