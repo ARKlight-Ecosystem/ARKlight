@@ -123,10 +123,11 @@ pass all of these (drawn directly from `SYSTEM-DESIGN-AGREEMENTS.md`):
 ## What "accepted" would look like
 
 If a maintainer picks this up: split into staged capability fixes the
-same way `PROVIDER-SDK-PROPOSAL.md` and
-`URL-STATE-AS-PRIMITIVE-PROPOSAL.md` were staged -- each rung small
-enough to land independently, each one re-checked against the
-philosophy-fit checklist above before merge, not just at proposal time.
+same way `PROVIDER-SDK-PROPOSAL.md` and the shipped `v0.0641` URL-state
+work (its design record now in `docs/Foundational/DESIGN-NOTES.md`)
+were staged -- each rung small enough to land independently, each one
+re-checked against the philosophy-fit checklist above before merge,
+not just at proposal time.
 
 ## What this proposal is not
 

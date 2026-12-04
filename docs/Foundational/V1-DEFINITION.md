@@ -74,7 +74,8 @@ numbered version was already in flight to finish first:
   route-shaped `srcset`/`poster`/`action`/`formaction` values 404
   outside the domain root. A broken promise.
 - A **capability fix** (`v0.0641`, the first of the category; see
-  `docs/Proposals/URL-STATE-AS-PRIMITIVE-PROPOSAL.md`) closes a place
+  the "URL state as a primitive" design record in
+  `docs/Foundational/DESIGN-NOTES.md`) closes a place
   where the compiler shipped *no* authored answer at all for something
   every other primitive in the reactive vocabulary implied it should
   have -- `State`'s `persist=`/`media=` two-way-sync precedent existing

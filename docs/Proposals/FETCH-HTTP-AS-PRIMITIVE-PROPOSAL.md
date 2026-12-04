@@ -10,8 +10,9 @@ unstaged -- this document now describes a partially-implemented
 feature, not a purely hypothetical one; only the "## Stage 3" section
 below still fits `docs/Proposals/README.md`'s "does not exist yet, may
 never be built as written" definition. Followed the format and
-conventions of
-[`docs/Proposals/URL-STATE-AS-PRIMITIVE-PROPOSAL.md`](URL-STATE-AS-PRIMITIVE-PROPOSAL.md)
+conventions of the shipped `v0.0641` URL-state proposal (its design
+record now in
+[`docs/Foundational/DESIGN-NOTES.md`](../Foundational/DESIGN-NOTES.md))
 and
 [`docs/Proposals/APP-SHELL-CAPABILITY-PROPOSAL.md`](APP-SHELL-CAPABILITY-PROPOSAL.md),
 both of which also graduated from proposal to shipped feature in
@@ -273,8 +274,8 @@ last-writer-wins.
   follow-on gap; this proposal deliberately ships the narrowest thing
   that clears the philosophy-fit checklist below and leaves that
   layer for whoever picks it up next, the same staged-rungs approach
-  `PROVIDER-SDK.md`'s six stages and `URL-STATE-AS-PRIMITIVE-
-  PROPOSAL.md` both used.
+  `PROVIDER-SDK.md`'s six stages and the shipped `v0.0641` URL-state
+  work both used.
 - **No generic `fetch()` escape hatch.** Both additions are closed,
   typed, registry entries -- not a string of JS handed to the browser,
   and not an arbitrary-URL/arbitrary-method primitive.
@@ -314,8 +315,8 @@ adjacent capability can actually wire up to, closing the gap the
 
 ## 6. What "accepted" would look like
 
-Staged the same way `PROVIDER-SDK.md` and `URL-STATE-AS-PRIMITIVE-
-PROPOSAL.md` were: `trusted_fetch_origins` + `arkIsTrustedFetchURL` +
+Staged the same way `PROVIDER-SDK.md` and the shipped `v0.0641`
+URL-state work were: `trusted_fetch_origins` + `arkIsTrustedFetchURL` +
 `arkStripDangerousKeys` land first as pure infrastructure (zero new
 authoring surface, fully testable in isolation, same spirit as
 landing the `localStorage` read/write machinery before `persist=True`

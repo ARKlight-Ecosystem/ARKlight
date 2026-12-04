@@ -2,29 +2,39 @@
 
 ## Status
 
-**Proposal. Not accepted, no version slot.** §2 was written together with
-an implementation patch for its first slice, but **that patch is not in
-this tree**: `arklight/cli/android.py` still defaults `app_name` to
-`"ARKlight App"` and `package_id` to `"com.arklight.app"`, and has no
-`android.status_bar_color` key. Everything from §3 on is not built either.
-The patch carried no version bump and no `PROGRESS.md` row, so the
-maintainer picks the slot if and when it is applied, the same way the
-`0.06504` draft row was left for confirmation.
+**§2's patch has shipped; the rest of this document (§3 on) is still a
+live proposal, no version slot.** This header was stale: §2's patch *is*
+in this tree. `arklight/cli/android.py` defaults `app_name` and
+`package_id` to `None` ("the project didn't say"), derives both from the
+build the way §2.1/§2.2 describe, and carries an `android.status_bar_color`
+key (`"auto"` by default, with `"material"` and arbitrary CSS colours also
+accepted) in `arklight/cli/android.py`. The luminance-driven icon-lightness
+logic from §2.3 (`_LUMINANCE_ICON_THRESHOLD = 0.179`, WCAG relative
+luminance) is implemented in `arklight/backend/android/runtime.py`.
+`tests/test_android_identity.py` exists and its 134 tests pass as part of
+the full suite. Everything from §3 on is still not built, exactly as
+filed -- that part of the original status line was accurate and is kept.
+There is no dedicated `CHANGELOG.md`/`PROGRESS.md` entry or version slot
+naming this feature specifically (its pieces are folded into the Android
+backend's existing entries); a maintainer should still pick a slot for it
+on sight, the same way the `0.06504` draft row was left for confirmation.
 
 Written after reading `arklight/backend/android/runtime.py`,
 `arklight/cli/android.py`, `docs/Proposals/ANDROID-BACKEND-HARDENING-PROPOSAL.md`
 and `docs/Foundational/DESIGN-NOTES.md`'s "App identity metadata" section,
 then building `examples/hello_site` and scaffolding it.
 
-**What was and wasn't verified** (as reported when the patch was written;
-it is not in this tree, so none of this has been re-run here). The patch is covered by 136 new tests
-(the full suite passes: 2,738). The generated project *text* is checked --
-Kotlin package lines, Gradle `applicationId`, `themes.xml`/`colors.xml`
-content, and that every generated resource file is well-formed XML. The
-result was **not built with the Android SDK and not run on a device or
-emulator.** The one thing worth eyeballing on a phone is §2.3's bar
-colours. The `status_bar_color = "material"` setting was diffed against
-the previous generator's output and is byte-identical to it.
+**What was and wasn't verified** (re-run against this tree while
+correcting this header, not merely re-reported from when the patch was
+first written). `tests/test_android_identity.py` passes: 134 tests. The
+generated project *text* is checked -- Kotlin package lines, Gradle
+`applicationId`, `themes.xml`/`colors.xml` content, and that every
+generated resource file is well-formed XML. The result was **not
+re-verified as built with the Android SDK or run on a device or
+emulator** as part of this header fix. The one thing still worth
+eyeballing on a phone is §2.3's bar colours. The `status_bar_color =
+"material"` setting was diffed against the previous generator's output
+and is byte-identical to it.
 
 ## 0. Scope boundary this sits inside
 
@@ -33,7 +43,7 @@ Bucket A (Kotlin/Gradle/manifest/WebView configuration, no JS-to-native
 bridge) and Bucket B (anything where the page and native code talk at
 runtime). It filed per-page status-bar sync under Bucket B.
 
-- **§2 (patch written, not applied) is Bucket A.** Every value is decided at scaffold time
+- **§2 (shipped) is Bucket A.** Every value is decided at scaffold time
   from files `arklight build` already wrote, and lands in ordinary manifest,
   string, colour and theme resources. No new Kotlin.
 - **§3.1 (runtime, per-page sync) is the borderline case.** It needs no
@@ -63,7 +73,7 @@ For a site built with `Site("Recipe Box")`:
   light status-bar icons drawn over white. Read off the templates, not
   observed on a device.
 
-## 2. First slice, as written in the patch
+## 2. First slice, shipped as written
 
 All of it lives in the scaffold step and reads the *build directory*, so it
 works for a site built by any means and needs no compiler changes.

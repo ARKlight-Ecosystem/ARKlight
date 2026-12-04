@@ -219,8 +219,9 @@ Two independent reasons, not just one:
    new persistence layer at all. §4 requires one — a storage format,
    a read/write path, a clear-and-reset command. Bundling them would
    force the smaller, lower-risk feature to wait on the larger one's
-   design review, the same reason
-   [`docs/Proposals/URL-STATE-AS-PRIMITIVE-PROPOSAL.md`](URL-STATE-AS-PRIMITIVE-PROPOSAL.md)
+   design review, the same reason the shipped `v0.0641` URL-state work
+   (its design record now in
+   [`docs/Foundational/DESIGN-NOTES.md`](../Foundational/DESIGN-NOTES.md))
    §3.5 flags its one genuinely-new-surface stage separately from the
    stages that fall out of existing patterns.
 

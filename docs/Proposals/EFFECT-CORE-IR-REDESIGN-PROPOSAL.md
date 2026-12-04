@@ -2,18 +2,28 @@
 
 ## Status
 
-**Accepted as a direction, high priority. Deliberately NOT staged, no
+**Rejected.** No `EffectBinding`/`DetectSpec`/`Expr` code lands on
+`alpha`. A maintainer decided the costs this document itself lists --
+a new recursive expression-IR layer, a static type lattice
+`validate.py` has never needed before, ten open questions spanning
+compiled-output compatibility and a provably-terminating `Expr`
+boundary a reviewer would have to actually try to defeat -- make
+ARKlight's own authoring and internal surface more complicated than
+the problem (four near-duplicate runtime fragments) justifies, with no
+confidence the result would be more reliable than what it replaces.
+Stage 3's `Hotkey(...)` (fully designed, not yet written) is released
+to ship against the existing per-feature pattern this proposal was
+trying to replace, rather than staying paused for it. This rejection
+applies to the IR-redesign direction only; it changes nothing about
+`on_click=Action.*(...)`, `Key.on(...)`, `Watch(name, then=...)`, or
+any already-shipped authoring surface.
+
+**Superseded status, kept for history:** this proposal previously read
+"Accepted as a direction, high priority. Deliberately NOT staged, no
 version slot requested, and implementation is explicitly blocked
-pending extensive review.** This is a request to go slowly, on
-purpose, on a part of the compiler that touches `validate.py`,
-`build.py`, `ir/binary.py`, every usage-collection pass in
-`backend/js/render.py`, and every runtime fragment under
-`backend/js/runtime/` -- not a small corner. The maintainer has been
-through one refactor of this scope already and does not intend to
-repeat the experience of doing it fast. Nothing in this document is
-authorization to write code against the live tree; it is authorization
-to keep discussing it until the Open Questions section is empty, at
-which point this status line should be the only thing that changes.
+pending extensive review." That status, and the reasoning below it,
+is left as filed rather than rewritten -- it is the record of what the
+direction looked like before it was rejected, not a live plan.
 
 **Amendment (this revision):** adds a fifth section, "IR Layering:
 the orthogonality rule," below, and uses it to answer Open Questions 2,
@@ -399,6 +409,10 @@ suite, not a single big-bang rewrite:
 
 ## Open questions (this proposal stays unstaged until these have answers)
 
+*Kept as filed: these are the questions that were open at the point of
+rejection, not a live to-do list. The proposal is rejected, not merely
+unstaged, so nothing here is pending an answer anymore.*
+
 1. **Does `KeyBinding` disappear, or become a thin authoring wrapper?**
    `KeyBinding` is deliberately flat today specifically so it survives
    `.arklight` binary round-trip without losing its `__ark_type__` tag
@@ -528,8 +542,14 @@ above has followed) once, and only once:
   here that is visible outside the compiler's own source and hardest
   to walk back once sites exist that depend on it.
 
-Until then: no `EffectBinding` code lands on `alpha`, Stage 3's
-`Hotkey(...)` implementation (fully designed, not yet written) stays
-paused rather than shipped against the old per-feature pattern, and
-this document's Status line is the single source of truth for whether
-any of the above has changed.
+**Superseded by the rejection above.** This acceptance-criteria list
+described what would have had to be true before this moved out of
+"unstaged" and into a real addendum. It no longer applies: the
+proposal is rejected, not merely unstaged, so there is nothing left to
+satisfy. Kept as filed for history. Stage 3's `Hotkey(...)`
+implementation (fully designed, still not written -- `arklight/ir/schema.py`
+and `arklight/backend/js/runtime/keys.py` both still only reserve the
+slot for it) is no longer paused on this document and is free to be
+written against the existing per-feature pattern; this document's
+Status line at the top is the single source of truth for whether that
+has changed again.
