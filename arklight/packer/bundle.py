@@ -76,9 +76,54 @@ _SCRIPT_RE = re.compile(
 )
 
 
+#: Maximum uncompressed size, in bytes, that any single entry inside a
+#: .ark bundle's archive half may expand to during `unpack()`. Chosen
+#: to comfortably fit any real build output -- even a large embedded
+#: video or audio asset -- while still catching a crafted entry whose
+#: *compressed* size is tiny but whose declared *uncompressed* size is
+#: wildly out of proportion, which is the classic decompression-bomb
+#: shape: a file that is small to store and share but enormous once
+#: expanded. A caller can pass a different `max_entry_size` to
+#: `unpack()` for a build with unusual, deliberate needs.
+DEFAULT_MAX_UNCOMPRESSED_ENTRY_SIZE = 256 * 1024 * 1024  # 256 MiB
+
+#: Maximum *total* uncompressed size, across every entry in the
+#: archive combined, that a single .ark bundle may expand to. This
+#: catches a bundle built from many individually-small-enough entries
+#: that still add up to a disk-exhaustion attack. A caller can pass a
+#: different `max_total_size` to `unpack()` for a build with unusual,
+#: deliberate needs.
+DEFAULT_MAX_UNCOMPRESSED_TOTAL_SIZE = 1024 * 1024 * 1024  # 1 GiB
+
+
 class PackError(Exception):
     """Raised when a build directory can't be packed into a .ark bundle,
     or a .ark bundle can't be unpacked back out."""
+
+
+class BundleTooLargeError(PackError):
+    """Raised by `unpack()` when a bundle's archive half declares an
+    uncompressed size -- for one entry, or in total across every
+    entry -- past the `max_entry_size` / `max_total_size` caps (see
+    `DEFAULT_MAX_UNCOMPRESSED_ENTRY_SIZE` and
+    `DEFAULT_MAX_UNCOMPRESSED_TOTAL_SIZE`).
+
+    A subclass of `PackError`, not a separate diagnostic category, so
+    every existing `except PackError` call site (the CLI included)
+    already handles this too, with no call-site changes needed.
+
+    This is the fix for a real decompression-bomb denial-of-service: a
+    crafted `.ark` file with a tiny compressed archive half but an
+    enormous declared uncompressed size used to sail straight through
+    `zipfile.extractall()` uninspected -- a 51 KB file could expand to
+    51 MB on disk, a 500 KB file to 501 MB, with no cap and no
+    slowdown. Checking every entry's declared size up front, *before*
+    calling `extractall()`, means the oversized data is never actually
+    written to disk in the first place. This mirrors
+    `arklight.parser.indentation.TreeNestingTooDeepError`: something
+    technically well-formed but clearly abusive becomes a loud, named
+    error instead of silently running to completion.
+    """
 
 
 @dataclass
@@ -241,11 +286,56 @@ def _find_archive_start(data: bytes) -> int:
     return idx + len(HTML_END_MARKER)
 
 
+def _check_unpacked_size(
+    zf: zipfile.ZipFile,
+    *,
+    max_entry_size: int,
+    max_total_size: int,
+) -> None:
+    """
+    Raise `BundleTooLargeError` if any entry in `zf`, or all of them
+    combined, would expand past `max_entry_size` / `max_total_size`
+    once extracted.
+
+    Checked against `ZipInfo.file_size` -- the *declared* uncompressed
+    size recorded in each entry's header -- without decompressing
+    anything. That's deliberate: the whole point is to refuse a
+    decompression bomb before any expansion happens, not after. A
+    forged `file_size` header that *understates* the real size isn't a
+    bypass of this check either, since `zipfile` itself raises on a
+    size mismatch as it extracts; this check only needs to catch the
+    case `zipfile` lets through -- a header that's honest, just huge.
+    """
+    total = 0
+    for info in zf.infolist():
+        if info.file_size > max_entry_size:
+            raise BundleTooLargeError(
+                f"Refusing to unpack: {info.filename!r} would expand to "
+                f"{info.file_size:,} bytes, past the {max_entry_size:,} byte "
+                f"per-file limit. This looks like a decompression bomb, not "
+                f"a normal ARKlight build output -- pass a larger "
+                f"max_entry_size to unpack() if this file is genuinely that "
+                f"big and you trust its source."
+            )
+        total += info.file_size
+        if total > max_total_size:
+            raise BundleTooLargeError(
+                f"Refusing to unpack: the bundle's contents would expand to "
+                f"over {max_total_size:,} bytes in total, past the configured "
+                f"limit. This looks like a decompression bomb, not a normal "
+                f"ARKlight build output -- pass a larger max_total_size to "
+                f"unpack() if this bundle is genuinely that big and you "
+                f"trust its source."
+            )
+
+
 def unpack(
     bundle_path: str | Path,
     output_dir: str | Path,
     *,
     passphrase: str | None = None,
+    max_entry_size: int = DEFAULT_MAX_UNCOMPRESSED_ENTRY_SIZE,
+    max_total_size: int = DEFAULT_MAX_UNCOMPRESSED_TOTAL_SIZE,
 ) -> UnpackResult:
     """
     Reverse of `pack()`: extract a `.ark` bundle's archive half back
@@ -256,6 +346,18 @@ def unpack(
     PackError if the bundle can't be read, is missing/wrong
     passphrase, or its archive half fails the integrity check (see
     `arklight.packer.seal.unseal`).
+
+    Before anything is written to disk, every entry's declared
+    uncompressed size is checked against `max_entry_size`, and their
+    sum against `max_total_size` (defaults:
+    `DEFAULT_MAX_UNCOMPRESSED_ENTRY_SIZE`,
+    `DEFAULT_MAX_UNCOMPRESSED_TOTAL_SIZE`). Raises
+    `BundleTooLargeError` (a `PackError`) if either is exceeded --
+    `.ark` bundles are meant to be shared and unpacked from files you
+    didn't necessarily build yourself, so a bundle with a tiny
+    compressed size but a wildly disproportionate uncompressed size is
+    treated as a decompression bomb, not a valid build output, and is
+    rejected rather than extracted.
     """
     bundle_path = Path(bundle_path)
     output_dir = Path(output_dir)
@@ -275,9 +377,14 @@ def unpack(
     else:
         zip_bytes = archive_bytes
 
-    output_dir.mkdir(parents=True, exist_ok=True)
     try:
         with zipfile.ZipFile(io.BytesIO(zip_bytes)) as zf:
+            _check_unpacked_size(
+                zf,
+                max_entry_size=max_entry_size,
+                max_total_size=max_total_size,
+            )
+            output_dir.mkdir(parents=True, exist_ok=True)
             zf.extractall(output_dir)
             extracted = zf.namelist()
     except zipfile.BadZipFile as exc:

@@ -1,3 +1,3 @@
-from arklight.packer.bundle import PackError, PackResult, pack
+from arklight.packer.bundle import BundleTooLargeError, PackError, PackResult, pack
 
-__all__ = ["pack", "PackResult", "PackError"]
+__all__ = ["pack", "PackResult", "PackError", "BundleTooLargeError"]
