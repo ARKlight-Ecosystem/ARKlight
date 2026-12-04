@@ -107,6 +107,28 @@ place you need to check.
 
 If you found a bug or have a question, please open an issue.
 
+## Badge
+
+If you built your site with ARKlight, feel free to show it off:
+
+<p>
+<img src="https://raw.githubusercontent.com/ARKlight-Ecosystem/ARKlight/main/arklight-badge.svg" alt="Built with ARKlight" height="72">
+</p>
+
+Markdown:
+
+```md
+[![Built with ARKlight](https://raw.githubusercontent.com/ARKlight-Ecosystem/ARKlight/main/arklight-badge.svg)](https://github.com/ARKlight-Ecosystem/ARKlight)
+```
+
+HTML:
+
+```html
+<a href="https://github.com/ARKlight-Ecosystem/ARKlight">
+  <img src="https://raw.githubusercontent.com/ARKlight-Ecosystem/ARKlight/main/arklight-badge.svg" alt="Built with ARKlight" height="72">
+</a>
+```
+
 ## License
 
 <a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://www.gnu.org/graphics/gplv3-127x51.png" alt="GNU GPLv3 Image"></a>
