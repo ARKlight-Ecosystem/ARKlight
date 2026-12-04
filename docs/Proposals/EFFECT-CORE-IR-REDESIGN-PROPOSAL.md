@@ -18,6 +18,14 @@ applies to the IR-redesign direction only; it changes nothing about
 `on_click=Action.*(...)`, `Key.on(...)`, `Watch(name, then=...)`, or
 any already-shipped authoring surface.
 
+**See also:** the `EffectBinding`/`DetectSpec` half of this document --
+the part this rejection's own reasoning attributes the least cost to --
+has been re-filed on its own, with `Expr` named explicitly as still
+rejected and not reopened, in
+[`EFFECT-BINDING-DISPATCH-CONSOLIDATION-PROPOSAL.md`](EFFECT-BINDING-DISPATCH-CONSOLIDATION-PROPOSAL.md).
+This document's rejection stands unchanged; that one is a separate,
+narrower proposal for a reviewer to decide on its own merits.
+
 **Superseded status, kept for history:** this proposal previously read
 "Accepted as a direction, high priority. Deliberately NOT staged, no
 version slot requested, and implementation is explicitly blocked
