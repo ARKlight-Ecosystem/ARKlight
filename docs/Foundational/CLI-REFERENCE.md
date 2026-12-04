@@ -500,15 +500,26 @@ arklight --upgrade-alpha
 ```
 
 - `--version` -- print the installed ARKlight version and exit.
-- `--upgrade-alpha` -- switch a git-checkout/editable install over to
-  the `alpha` branch (fetch, switch/create the local branch, pull, and
-  `pip install -e .` again in place) so the CLI reflects it
-  immediately. Only works for a git-checkout/editable install. A
+- `--upgrade-alpha` -- set up a separate, isolated copy of alpha next
+  to your project, without touching your current install. Alpha is its
+  own repository (`ARKlight-Ecosystem/ARKlight-Alpha`), not a branch of
+  this one, so this never mutates the install you already have. A
   standalone action, like `--version` -- it doesn't require (or use) a
-  subcommand. Works with or without a virtualenv: on a system Python
-  with no venv, where pip refuses to install into an "externally
-  managed" environment (PEP 668), the reinstall step retries once with
-  `--break-system-packages` and prints a note when it does.
+  subcommand. It prints exactly what it's about to do and asks
+  `Proceed? [y/N]` first; anything but an explicit `y`/`yes` (including
+  a closed/piped stdin) cancels cleanly with nothing created. On `y`,
+  it clones `ARKlight-Alpha` into `./ARKlight-Alpha`, creates an
+  isolated virtualenv at `./ARKlight-Alpha-venv`, and installs
+  ARKlight-Alpha (editable) into that venv only -- never into the
+  environment running the command. It refuses to overwrite an existing
+  `./ARKlight-Alpha` directory, and cleans up anything it created
+  itself if a later step fails. If the current directory is (or is
+  inside) a git repository, it also adds `ARKlight-Alpha/` and
+  `ARKlight-Alpha-venv/` to that repo's root `.gitignore`, creating the
+  file if needed and leaving everything else in it untouched.
+  Afterwards, activate the new venv (`source
+  ARKlight-Alpha-venv/bin/activate`, or `ARKlight-Alpha-venv\Scripts\activate`
+  on Windows) to use that separate ARKlight-Alpha install.
 
 `arklight --help` (or a bare `arklight` with no subcommand) prints the
 full list of subcommands with a short description of each.

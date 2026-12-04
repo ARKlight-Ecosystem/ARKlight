@@ -848,11 +848,11 @@ def main(argv: list[str] | None = None) -> int:
         "--upgrade-alpha",
         action="store_true",
         default=False,
-        help="Switch this (git-checkout) install over to the 'alpha' branch: "
-        "fetch, switch/create the local branch, pull, and reinstall in "
-        "place (pip install -e .) so the CLI reflects it immediately. "
-        "Only works for a git-checkout/editable install -- see the error "
-        "message if this isn't one.",
+        help="After confirming (y/N), clone the separate ARKlight-Alpha "
+        "repo into './ARKlight-Alpha' and set up an isolated venv at "
+        "'./ARKlight-Alpha-venv' with it installed -- without touching "
+        "this install. Adds both paths to this directory's .gitignore "
+        "if it's a git repo.",
     )
 
     subparsers = parser.add_subparsers(dest="command", required=False)

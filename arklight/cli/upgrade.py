@@ -1,29 +1,41 @@
 """
-`arklight --upgrade-alpha` -- switch a git-checkout install of ARKlight
-over to the `alpha` branch (fetch, checkout/switch, pull, reinstall in
-place) without requiring the user to leave the CLI.
+`arklight --upgrade-alpha` -- set up a standalone, isolated checkout of
+the separate `ARKlight-Alpha` repository next to the user's project,
+without touching the currently-running `arklight` install at all.
+
+History: alpha used to live as a branch inside this repo, and this
+command used to switch a git-checkout install over to that branch in
+place (fetch/switch/pull, then reinstall). Alpha is now its own
+repository (`ARKlight-Ecosystem/ARKlight-Alpha`), so "upgrading" no
+longer means mutating the current install -- it means getting a
+separate, working copy of alpha set up for the user to opt into.
 
 Scope, deliberately narrow:
-  - Only supports installs that are actually a git checkout (e.g. `pip
-    install -e .` from a clone, which is how this project is normally
-    developed against). There is no reasonable way to "switch branches"
-    for an install that came from a built wheel/sdist -- there's no
-    branch to switch, just a version. In that case this prints a clear
-    explanation and exits non-zero rather than doing something
-    surprising.
-  - Never touches anything outside the detected repo checkout and the
-    current Python environment's installed `arklight` package (the
-    equivalent of re-running `pip install -e .` after the branch
-    change, so console-script entry points and `__version__` land in
-    sync with the new branch).
-  - Works with or without a virtualenv. On a system Python with no
-    venv, modern pip (23.0+) refuses to install into an
-    "externally managed" environment (PEP 668, e.g. Debian/Ubuntu's
-    system Python); the reinstall step then retries once with
-    `--break-system-packages`. A venv, or a Python that isn't
-    externally managed, never needs the retry, so the flag is only
-    added after pip itself has asked for it -- never up front, which
-    would also break on a pip old enough not to know the option.
+  - Never touches the currently-running `arklight` install or its
+    environment. The outer install (whatever version, wherever it came
+    from) is left exactly as it was before and after this command runs.
+  - Always asks before doing anything: prints exactly what it is about
+    to do, then requires an explicit "y" at a `Proceed? [y/N]` prompt.
+    Anything else -- "n", a blank line, or stdin being closed/piped
+    (EOFError) -- is treated as "no" and exits cleanly with nothing
+    created or changed.
+  - Clones `ARKlight-Alpha` into `./ARKlight-Alpha` in the user's
+    current working directory, and creates an isolated virtualenv at
+    `./ARKlight-Alpha-venv` (a sibling of the clone, not nested inside
+    it, so it doesn't depend on -- or get hidden by -- the clone's own
+    `.gitignore`). The clone is `pip install -e`'d into that venv only;
+    nothing is installed into the interpreter running this command.
+  - Refuses to overwrite an existing `./ARKlight-Alpha` directory
+    rather than guessing the user wants it replaced.
+  - If any step after the clone fails, removes whatever this run
+    created (the clone and/or the venv) so a retry isn't blocked by
+    leftover partial state.
+  - If the current working directory is (or is inside) a git
+    repository, adds `ARKlight-Alpha/` and `ARKlight-Alpha-venv/` to
+    that repo's root `.gitignore` -- creating the file if it doesn't
+    exist, appending only the entries that aren't already present, and
+    leaving every other line untouched. Outside a git repository, no
+    `.gitignore` is created at all.
 """
 
 from __future__ import annotations
@@ -32,15 +44,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from arklight.cli.whats_new import read_version, show_release_notes_if_new
+from arklight.cli.whats_new import read_version
 
-_ALPHA_BRANCH = "alpha"
-_REMOTE = "origin"
-
-# pip's own marker for a PEP 668 refusal ("error: externally-managed-
-# environment"), printed to stderr and carried into UpgradeError's text
-# by `_run`.
-_EXTERNALLY_MANAGED = "externally-managed-environment"
+_REPO_URL = "https://github.com/ARKlight-Ecosystem/ARKlight-Alpha.git"
+_CLONE_DIRNAME = "ARKlight-Alpha"
+_VENV_DIRNAME = "ARKlight-Alpha-venv"
+_GITIGNORE_ENTRIES = (f"{_CLONE_DIRNAME}/", f"{_VENV_DIRNAME}/")
 
 
 class UpgradeError(Exception):
@@ -72,32 +81,56 @@ def _run(args: list[str], *, cwd: Path) -> str:
     return result.stdout.strip()
 
 
-def _pip_install_editable(repo_root: Path) -> None:
-    """`pip install -e <repo_root>` into the running interpreter's
-    environment.
+def _venv_python(venv_dir: Path) -> Path:
+    """Path to the interpreter inside a venv created at `venv_dir`,
+    cross-platform (`Scripts\\python.exe` on Windows, `bin/python`
+    everywhere else)."""
+    if sys.platform == "win32":
+        return venv_dir / "Scripts" / "python.exe"
+    return venv_dir / "bin" / "python"
 
-    On a system Python with no virtualenv, pip 23.0+ refuses with
-    `externally-managed-environment` (PEP 668) and this whole flow
-    would otherwise dead-end. Only in that case, retry once with
-    `--break-system-packages` (and say so). Any other failure -- or a
-    second failure -- propagates unchanged."""
-    command = [sys.executable, "-m", "pip", "install", "-e", str(repo_root), "--quiet"]
-    try:
-        _run(command, cwd=repo_root)
-    except UpgradeError as exc:
-        if _EXTERNALLY_MANAGED not in str(exc):
-            raise
-        print(
-            "[ARKlight] this Python is externally managed and no virtualenv is active; "
-            "retrying with --break-system-packages..."
+
+def _clone_alpha(dest: Path) -> None:
+    if dest.exists():
+        raise UpgradeError(
+            f"'{dest}' already exists -- remove it (or run this from a "
+            f"different directory) before trying again. Nothing was "
+            f"cloned or installed."
         )
-        _run([*command, "--break-system-packages"], cwd=repo_root)
+    print(f"[ARKlight] cloning {_REPO_URL} into '{dest}'...")
+    _run(["git", "clone", _REPO_URL, str(dest)], cwd=dest.parent)
+
+
+def _create_venv_and_install(clone_dir: Path, venv_dir: Path) -> None:
+    print(f"[ARKlight] creating virtual environment at '{venv_dir}'...")
+    _run([sys.executable, "-m", "venv", str(venv_dir)], cwd=clone_dir.parent)
+
+    print("[ARKlight] installing ARKlight-Alpha into it (pip install -e .)...")
+    python = _venv_python(venv_dir)
+    # A source/editable build goes through ARKlight's own PEP 517
+    # build-backend license gate (see arklight/_pep517_backend.py),
+    # separate from the CLI's own interactive runtime gate (which
+    # still runs the first time `arklight` is used inside this venv).
+    # This just lets the build proceed -- same flag GETTING-STARTED.md
+    # already documents for any editable install from source.
+    _run(
+        [
+            str(python),
+            "-m",
+            "pip",
+            "install",
+            "-e",
+            str(clone_dir),
+            "--quiet",
+            "--config-settings=yes-i-agree-to-arklight-license=1",
+        ],
+        cwd=clone_dir,
+    )
 
 
 def _find_repo_root(start: Path) -> Path | None:
     """Walk upward from `start` looking for a `.git` directory. Returns
-    None if none is found (i.e. this isn't a git checkout at all --
-    a wheel/sdist install has no `.git` anywhere above it)."""
+    None if `start` isn't inside a git repository at all."""
     current = start.resolve()
     for candidate in (current, *current.parents):
         if (candidate / ".git").exists():
@@ -105,72 +138,102 @@ def _find_repo_root(start: Path) -> Path | None:
     return None
 
 
-def upgrade_to_alpha() -> int:
-    """Switch the current ARKlight install to the `alpha` branch.
-
-    Returns a process exit code (0 on success), and prints its own
-    status/error messages -- callers (the CLI's main()) just need to
-    forward the return value, matching every other `_cmd_*` handler.
-    """
-    import arklight  # local import: avoid a hard dependency at module import time
-
-    package_dir = Path(arklight.__file__).parent
-    repo_root = _find_repo_root(package_dir)
-
+def _update_gitignore(cwd: Path) -> None:
+    """If `cwd` is inside a git repository, make sure that repo's root
+    `.gitignore` lists the clone and venv directories this command
+    creates -- creating the file if needed, and appending only
+    whichever of `_GITIGNORE_ENTRIES` aren't already present somewhere
+    in it. Does nothing outside a git repository, and never removes or
+    reorders anything already there."""
+    repo_root = _find_repo_root(cwd)
     if repo_root is None:
-        print(
-            "arklight --upgrade-alpha: this install isn't a git checkout "
-            "(no .git directory found above the installed package), so "
-            "there's no branch to switch to. This flag only works for an "
-            "editable/source install, e.g.:\n"
-            "  git clone https://github.com/ARKlight-Ecosystem/ARKlight.git\n"
-            "  cd ARKlight && pip install -e .\n"
-            "(on a system Python with no virtualenv, add --break-system-packages)\n"
-            "then `arklight --upgrade-alpha` from within that checkout.",
-            file=sys.stderr,
-        )
-        return 1
+        return
+
+    gitignore_path = repo_root / ".gitignore"
+    existing_lines = []
+    if gitignore_path.exists():
+        existing_lines = gitignore_path.read_text(encoding="utf-8").splitlines()
+    existing_stripped = {line.strip() for line in existing_lines}
+
+    missing = [entry for entry in _GITIGNORE_ENTRIES if entry not in existing_stripped]
+    if not missing:
+        return
+
+    with gitignore_path.open("a", encoding="utf-8") as handle:
+        if existing_lines and existing_lines[-1].strip() != "":
+            handle.write("\n")
+        handle.write("# Added by `arklight --upgrade-alpha`\n")
+        for entry in missing:
+            handle.write(f"{entry}\n")
+
+    print(f"[ARKlight] updated '{gitignore_path}' ({', '.join(missing)}).")
+
+
+def _confirm(prompt: str) -> bool:
+    """`[y/N]`-style confirmation. Anything other than an explicit
+    'y'/'yes' -- including a closed/piped stdin, which raises
+    EOFError -- is treated as 'no', never as a hang or a crash."""
+    try:
+        answer = input(prompt)
+    except EOFError:
+        return False
+    return answer.strip().lower() in ("y", "yes")
+
+
+def upgrade_to_alpha() -> int:
+    """Set up a standalone, isolated checkout + venv of ARKlight-Alpha
+    next to the current project, after explicit user confirmation.
+
+    Returns a process exit code (0 on success, including a declined
+    confirmation), and prints its own status/error messages --
+    callers (the CLI's main()) just need to forward the return value,
+    matching every other `_cmd_*` handler.
+    """
+    cwd = Path.cwd()
+    clone_dir = cwd / _CLONE_DIRNAME
+    venv_dir = cwd / _VENV_DIRNAME
+
+    print(
+        "[ARKlight] `arklight --upgrade-alpha` will, in the current directory:\n"
+        f"  1. clone {_REPO_URL} into '{clone_dir.name}'\n"
+        f"  2. create a virtual environment at '{venv_dir.name}'\n"
+        f"  3. install ARKlight-Alpha (editable) into that venv\n"
+        "This does not touch your current `arklight` install. If this "
+        "directory is a git repository, the two new paths above will "
+        "also be added to its .gitignore."
+    )
+    if not _confirm("Proceed? [y/N] "):
+        print("[ARKlight] cancelled -- nothing was created.")
+        return 0
 
     try:
-        before = _run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=repo_root)
-        print(f"[ARKlight] current branch: {before}")
-
-        print(f"[ARKlight] fetching {_REMOTE}/{_ALPHA_BRANCH}...")
-        _run(["git", "fetch", _REMOTE, _ALPHA_BRANCH], cwd=repo_root)
-
-        # `git switch -c` if the local branch doesn't exist yet, `git
-        # switch` if it does -- avoids "branch already exists" on a
-        # second run, and avoids "no such branch" on the first one.
-        local_branches = _run(["git", "branch", "--list", _ALPHA_BRANCH], cwd=repo_root)
-        if local_branches.strip():
-            print(f"[ARKlight] switching to local branch '{_ALPHA_BRANCH}'...")
-            _run(["git", "switch", _ALPHA_BRANCH], cwd=repo_root)
-        else:
-            print(f"[ARKlight] creating and switching to '{_ALPHA_BRANCH}' from {_REMOTE}/{_ALPHA_BRANCH}...")
-            _run(
-                ["git", "switch", "-c", _ALPHA_BRANCH, f"{_REMOTE}/{_ALPHA_BRANCH}"],
-                cwd=repo_root,
-            )
-
-        print(f"[ARKlight] pulling latest {_ALPHA_BRANCH}...")
-        _run(["git", "pull", _REMOTE, _ALPHA_BRANCH], cwd=repo_root)
-
-        print("[ARKlight] reinstalling (pip install -e .) so the CLI reflects the new branch...")
-        _pip_install_editable(repo_root)
-
+        _clone_alpha(clone_dir)
+        _create_venv_and_install(clone_dir, venv_dir)
     except UpgradeError as exc:
         print(f"arklight --upgrade-alpha: {exc}", file=sys.stderr)
+        # Clean up whatever this run itself created so a retry isn't
+        # blocked by leftover partial state -- but never remove a
+        # directory that already existed before we started (that case
+        # already raised before anything was touched, in _clone_alpha).
+        import shutil
+
+        for path in (venv_dir, clone_dir):
+            if path.exists():
+                shutil.rmtree(path, ignore_errors=True)
         return 1
 
-    new_version = _run(["git", "rev-parse", "--short", "HEAD"], cwd=repo_root)
-    print(f"[ARKlight] now on '{_ALPHA_BRANCH}' @ {new_version}. Re-run `arklight --version` to confirm.")
+    _update_gitignore(cwd)
 
-    # Read straight off the just-pulled pyproject.toml -- this
-    # process's already-imported `arklight.__version__` was cached
-    # before the `git pull`/reinstall above, so it's stale here, and
-    # it's PEP 440-normalized anyway (see whats_new.read_version).
-    version = read_version(repo_root)
-    if version is not None:
-        show_release_notes_if_new(version, force=True)
-
+    version = read_version(clone_dir)
+    version_note = f" (version {version})" if version else ""
+    activate = (
+        rf"{venv_dir.name}\Scripts\activate" if sys.platform == "win32" else f"source {venv_dir.name}/bin/activate"
+    )
+    print(
+        f"[ARKlight] done{version_note}. '{clone_dir.name}' and "
+        f"'{venv_dir.name}' are ready in the current directory.\n"
+        f"  {activate}\n"
+        "activates the venv; `arklight` inside it runs ARKlight-Alpha, "
+        "completely separate from your current install."
+    )
     return 0

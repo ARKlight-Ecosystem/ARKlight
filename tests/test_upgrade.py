@@ -1,25 +1,16 @@
 """
-`arklight --upgrade-alpha`'s reinstall step (`arklight/cli/upgrade.py`).
-
-On a system Python with no virtualenv, pip 23.0+ refuses to install
-into an "externally managed" environment (PEP 668), which used to
-dead-end the whole flow. The reinstall now retries once with
-`--break-system-packages` -- only after pip has asked for it.
+`arklight --upgrade-alpha` -- clones the separate ARKlight-Alpha repo
+into an isolated `./ARKlight-Alpha` checkout + `./ARKlight-Alpha-venv`
+virtualenv, after an explicit y/N confirmation, without touching the
+currently-running install.
 """
 
-import subprocess
 import sys
 
 import pytest
 
 from arklight.cli import upgrade
-from arklight.cli.upgrade import UpgradeError, _pip_install_editable
-
-_PEP_668_STDERR = (
-    "error: externally-managed-environment\n\n"
-    "\u00d7 This environment is externally managed\n"
-    "hint: See PEP 668 for the detailed specification.\n"
-)
+from arklight.cli.upgrade import UpgradeError, _confirm, _find_repo_root, _update_gitignore
 
 
 def _fake_run(responses, calls):
@@ -36,84 +27,171 @@ def _fake_run(responses, calls):
     return fake
 
 
-def _pip_failure(stderr):
-    return UpgradeError(f"`pip install` failed:\n  {stderr}")
+# -- confirmation prompt ------------------------------------------------
 
 
-def test_plain_install_succeeds_without_the_flag(monkeypatch, tmp_path):
+def test_confirm_accepts_y_and_yes(monkeypatch):
+    for answer in ("y", "Y", "yes", "YES", " y "):
+        monkeypatch.setattr("builtins.input", lambda *_a, **_k: answer)
+        assert _confirm("Proceed? [y/N] ") is True
+
+
+def test_confirm_rejects_anything_else(monkeypatch):
+    for answer in ("n", "no", "", "sure"):
+        monkeypatch.setattr("builtins.input", lambda *_a, **_k: answer)
+        assert _confirm("Proceed? [y/N] ") is False
+
+
+def test_confirm_treats_closed_stdin_as_no(monkeypatch):
+    def raise_eof(*_a, **_k):
+        raise EOFError
+
+    monkeypatch.setattr("builtins.input", raise_eof)
+    assert _confirm("Proceed? [y/N] ") is False
+
+
+def test_declining_does_nothing(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(upgrade, "_confirm", lambda *_a, **_k: False)
+    monkeypatch.setattr("pathlib.Path.cwd", lambda: tmp_path)
+    assert upgrade.upgrade_to_alpha() == 0
+    assert list(tmp_path.iterdir()) == []
+    assert "cancelled" in capsys.readouterr().out
+
+
+# -- cloning --------------------------------------------------------------
+
+
+def test_clone_refuses_to_overwrite_existing_dir(tmp_path):
+    dest = tmp_path / upgrade._CLONE_DIRNAME
+    dest.mkdir()
+    with pytest.raises(UpgradeError, match="already exists"):
+        upgrade._clone_alpha(dest)
+
+
+def test_clone_runs_git_clone_with_repo_url(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(upgrade, "_run", _fake_run([""], calls))
-    _pip_install_editable(tmp_path)
-    assert len(calls) == 1
-    assert "--break-system-packages" not in calls[0]
-    assert calls[0][:4] == [sys.executable, "-m", "pip", "install"]
-    assert str(tmp_path) in calls[0]
+    dest = tmp_path / upgrade._CLONE_DIRNAME
+    upgrade._clone_alpha(dest)
+    assert calls == [["git", "clone", upgrade._REPO_URL, str(dest)]]
 
 
-def test_externally_managed_error_retries_once_with_the_flag(monkeypatch, tmp_path, capsys):
+# -- venv + install --------------------------------------------------------
+
+
+def test_venv_python_path_is_platform_specific(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert upgrade._venv_python(tmp_path) == tmp_path / "Scripts" / "python.exe"
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert upgrade._venv_python(tmp_path) == tmp_path / "bin" / "python"
+
+
+def test_create_venv_and_install_uses_the_venvs_own_python(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "platform", "linux")
     calls = []
-    monkeypatch.setattr(
-        upgrade, "_run", _fake_run([_pip_failure(_PEP_668_STDERR), ""], calls)
-    )
-    _pip_install_editable(tmp_path)
-    assert len(calls) == 2
-    assert "--break-system-packages" not in calls[0]
-    assert calls[1] == [*calls[0], "--break-system-packages"]
-    assert "--break-system-packages" in capsys.readouterr().out
+    monkeypatch.setattr(upgrade, "_run", _fake_run(["", ""], calls))
+    clone_dir = tmp_path / upgrade._CLONE_DIRNAME
+    venv_dir = tmp_path / upgrade._VENV_DIRNAME
+    upgrade._create_venv_and_install(clone_dir, venv_dir)
+    assert calls[0] == [sys.executable, "-m", "venv", str(venv_dir)]
+    assert calls[1][0] == str(venv_dir / "bin" / "python")
+    assert calls[1][1:4] == ["-m", "pip", "install"]
+    assert str(clone_dir) in calls[1]
+    assert "--config-settings=yes-i-agree-to-arklight-license=1" in calls[1]
 
 
-def test_other_pip_failures_are_not_retried(monkeypatch, tmp_path):
-    calls = []
-    monkeypatch.setattr(
-        upgrade, "_run", _fake_run([_pip_failure("ERROR: No matching distribution")], calls)
-    )
-    with pytest.raises(UpgradeError, match="No matching distribution"):
-        _pip_install_editable(tmp_path)
-    assert len(calls) == 1
+# -- .gitignore handling ----------------------------------------------------
 
 
-def test_a_failing_retry_propagates(monkeypatch, tmp_path):
-    calls = []
-    monkeypatch.setattr(
-        upgrade,
-        "_run",
-        _fake_run([_pip_failure(_PEP_668_STDERR), _pip_failure("ERROR: build failed")], calls),
-    )
-    with pytest.raises(UpgradeError, match="build failed"):
-        _pip_install_editable(tmp_path)
-    assert len(calls) == 2
+def test_no_gitignore_created_outside_a_git_repo(tmp_path):
+    plain_dir = tmp_path / "plain"
+    plain_dir.mkdir()
+    _update_gitignore(plain_dir)
+    assert not (plain_dir / ".gitignore").exists()
 
 
-def test_run_wraps_pip_stderr_so_the_marker_survives(tmp_path):
-    """The retry keys off pip's stderr making it into UpgradeError's
-    message, so pin that `_run` really carries stderr through."""
-    script = f"import sys; sys.stderr.write({_PEP_668_STDERR!r}); sys.exit(1)"
-    with pytest.raises(UpgradeError) as excinfo:
-        upgrade._run([sys.executable, "-c", script], cwd=tmp_path)
-    assert upgrade._EXTERNALLY_MANAGED in str(excinfo.value)
-
-
-def test_upgrade_to_alpha_uses_the_retrying_installer(monkeypatch, tmp_path):
-    """The full flow reinstalls through `_pip_install_editable`, not a
-    bare pip command, after the git steps."""
+def test_gitignore_created_with_both_entries_inside_a_git_repo(tmp_path):
     repo = tmp_path / "repo"
-    (repo / ".git").mkdir(parents=True)
-    (repo / "pyproject.toml").write_text('[project]\nversion = "0.0"\n', encoding="utf-8")
+    repo.mkdir()
+    (repo / ".git").mkdir()
+    _update_gitignore(repo)
+    text = (repo / ".gitignore").read_text(encoding="utf-8")
+    assert f"{upgrade._CLONE_DIRNAME}/" in text
+    assert f"{upgrade._VENV_DIRNAME}/" in text
 
-    import arklight
 
-    monkeypatch.setattr(arklight, "__file__", str(repo / "arklight" / "__init__.py"))
-    commands = []
+def test_existing_gitignore_content_is_preserved_and_not_duplicated(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / ".git").mkdir()
+    (repo / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+
+    _update_gitignore(repo)
+    _update_gitignore(repo)  # run twice -- must not duplicate entries
+
+    text = (repo / ".gitignore").read_text(encoding="utf-8")
+    assert "__pycache__/" in text
+    assert text.count(f"{upgrade._CLONE_DIRNAME}/") == 1
+    assert text.count(f"{upgrade._VENV_DIRNAME}/") == 1
+
+
+def test_gitignore_is_found_from_a_nested_cwd(tmp_path):
+    repo = tmp_path / "repo"
+    nested = repo / "a" / "b"
+    nested.mkdir(parents=True)
+    (repo / ".git").mkdir()
+    assert _find_repo_root(nested) == repo
+    _update_gitignore(nested)
+    assert (repo / ".gitignore").exists()
+    assert not (nested / ".gitignore").exists()
+
+
+# -- full flow --------------------------------------------------------------
+
+
+def test_full_flow_clones_installs_and_updates_gitignore(monkeypatch, tmp_path):
+    repo = tmp_path / "project"
+    repo.mkdir()
+    (repo / ".git").mkdir()
+    monkeypatch.setattr("pathlib.Path.cwd", lambda: repo)
+    monkeypatch.setattr(upgrade, "_confirm", lambda *_a, **_k: True)
+
+    cloned = []
     installed = []
-
-    def fake_run(args, *, cwd):
-        commands.append(args)
-        return "  alpha" if args[:3] == ["git", "branch", "--list"] else "x"
-
-    monkeypatch.setattr(upgrade, "_run", fake_run)
-    monkeypatch.setattr(upgrade, "_pip_install_editable", installed.append)
-    monkeypatch.setattr(upgrade, "show_release_notes_if_new", lambda *a, **k: None)
+    monkeypatch.setattr(upgrade, "_clone_alpha", cloned.append)
+    monkeypatch.setattr(
+        upgrade, "_create_venv_and_install", lambda c, v: installed.append((c, v))
+    )
+    monkeypatch.setattr(upgrade, "read_version", lambda *_a, **_k: "0.070.6")
 
     assert upgrade.upgrade_to_alpha() == 0
-    assert installed == [repo.resolve()]
-    assert not any("pip" in command for command in commands)
+    assert cloned == [repo / upgrade._CLONE_DIRNAME]
+    assert installed == [(repo / upgrade._CLONE_DIRNAME, repo / upgrade._VENV_DIRNAME)]
+    assert (repo / ".gitignore").exists()
+
+
+def test_a_failure_after_cloning_cleans_up_what_this_run_created(monkeypatch, tmp_path):
+    repo = tmp_path / "project"
+    repo.mkdir()
+    monkeypatch.setattr("pathlib.Path.cwd", lambda: repo)
+    monkeypatch.setattr(upgrade, "_confirm", lambda *_a, **_k: True)
+
+    def fake_clone(dest):
+        dest.mkdir(parents=True)
+
+    def fake_install(_clone_dir, venv_dir):
+        venv_dir.mkdir(parents=True)
+        raise UpgradeError("boom")
+
+    monkeypatch.setattr(upgrade, "_clone_alpha", fake_clone)
+    monkeypatch.setattr(upgrade, "_create_venv_and_install", fake_install)
+
+    assert upgrade.upgrade_to_alpha() == 1
+    assert not (repo / upgrade._CLONE_DIRNAME).exists()
+    assert not (repo / upgrade._VENV_DIRNAME).exists()
+
+
+def test_run_wraps_subprocess_stderr_into_upgrade_error(tmp_path):
+    script = "import sys; sys.stderr.write('boom'); sys.exit(1)"
+    with pytest.raises(UpgradeError, match="boom"):
+        upgrade._run([sys.executable, "-c", script], cwd=tmp_path)
