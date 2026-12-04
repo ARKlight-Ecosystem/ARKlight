@@ -180,6 +180,86 @@ def test_repeat_over_empty_list_renders_no_items():
     assert 'data-ark-repeat="todos"' in html
 
 
+def test_list_of_repeat_has_no_div_wrapper_between_ul_and_li():
+    # Confirmed bug: `List(Repeat(...))` used to render as
+    # `<ul><div data-ark-repeat="...">...<li>...</li>...</div></ul>` --
+    # invalid HTML (only <li> may appear directly inside <ul>) and a
+    # real accessibility regression (list semantics break for
+    # assistive tech once a <div> sits between <ul> and its <li>s).
+    # The fix hoists the data-ark-repeat*/data-ark-repeat-template
+    # attributes onto the <ul> itself instead of introducing a wrapper.
+    from arklight.api import Item, List
+
+    tree = Page(
+        State("todos", ["Buy milk", "Walk dog"]),
+        List(Repeat("todos", template=lambda: Item(RepeatItem.value()))),
+    )
+    ir = _ir({"/": tree})
+    html = HTMLBackend().render(ir)["index.html"]
+    assert "<div data-ark-repeat" not in html
+    i = html.index("<ul")
+    j = html.index("</ul>")
+    ul_html = html[i : j + len("</ul>")]
+    assert 'data-ark-repeat="todos"' in ul_html
+    assert "data-ark-repeat-template=" in ul_html
+    assert ul_html.startswith("<ul ")
+    # Every direct child between the opening <ul ...> tag and the
+    # first <li> is nothing but the <li>s themselves -- no other
+    # element interposed.
+    inner = ul_html[ul_html.index(">") + 1 : -len("</ul>")]
+    assert inner == "<li>Buy milk</li><li>Walk dog</li>"
+
+
+def test_ordered_list_and_description_list_of_repeat_also_get_hoisted():
+    from arklight.api import DescriptionList, Item, List, OrderedList
+
+    for list_component, tag in ((List, "ul"), (OrderedList, "ol"), (DescriptionList, "dl")):
+        tree = Page(
+            State("todos", ["a", "b"]),
+            list_component(Repeat("todos", template=lambda: Item(RepeatItem.value()))),
+        )
+        ir = _ir({"/": tree})
+        html = HTMLBackend().render(ir)["index.html"]
+        assert f"<div data-ark-repeat" not in html
+        assert f'<{tag} data-ark-repeat="todos"' in html
+
+
+def test_list_of_repeat_over_empty_list_still_hoists_with_no_items():
+    from arklight.api import Item, List
+
+    tree = Page(State("todos", []), List(Repeat("todos", template=lambda: Item(RepeatItem.value()))))
+    ir = _ir({"/": tree})
+    html = HTMLBackend().render(ir)["index.html"]
+    i = html.index("<ul")
+    j = html.index("</ul>")
+    ul_html = html[i : j + len("</ul>")]
+    assert 'data-ark-repeat="todos"' in ul_html
+    assert ul_html[ul_html.index(">") + 1 : -len("</ul>")] == ""
+
+
+def test_list_with_repeat_plus_a_static_sibling_keeps_the_div_wrapper():
+    # Scoped fix: only a *sole* Repeat(...) child gets hoisted onto the
+    # <ul>. A list mixing a Repeat with other static children has
+    # nowhere non-invasive to hoist to (the <ul> can't carry two
+    # independent data-ark-repeat values, and a static <li> sibling
+    # still needs somewhere to live), so this shape keeps today's
+    # <div>-wrapped behavior rather than silently doing something new
+    # and untested.
+    from arklight.api import Item, List
+
+    tree = Page(
+        State("todos", ["a"]),
+        List(
+            Item("pinned"),
+            Repeat("todos", template=lambda: Item(RepeatItem.value())),
+        ),
+    )
+    ir = _ir({"/": tree})
+    html = HTMLBackend().render(ir)["index.html"]
+    assert "<div data-ark-repeat" in html
+    assert "<li>pinned</li>" in html
+
+
 def test_show_true_at_build_time_has_no_hidden_attribute():
     tree = Page(State("flag", True), Show(Predicate.truthy("flag"), Text("Now you see me")))
     ir = _ir({"/": tree})

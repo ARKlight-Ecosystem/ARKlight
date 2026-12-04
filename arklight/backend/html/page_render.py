@@ -55,6 +55,13 @@ from arklight.ir.js_predicate import PREDICATE_EVALUATORS
 from arklight.ir.js_string import from_units
 from arklight.ir.js_string import js_number_to_string as _js_number_to_string
 
+#: HTML tags whose content model only permits specific child elements
+#: directly inside them (`<li>` for `<ul>`/`<ol>`, `<dt>`/`<dd>` for
+#: `<dl>`) -- so a bare `Repeat(...)`'s usual `<div data-ark-repeat=
+#: ...>` wrapper is not just cosmetically odd there but actually
+#: invalid markup. See `_render_node`'s list-hoisting special case.
+_LIST_CONTAINER_TAGS = frozenset({"ul", "ol", "dl"})
+
 
 _LONE_SURROGATE = re.compile("[\ud800-\udfff]")
 
@@ -246,20 +253,19 @@ def _repeat_template_spec(node: IRNode) -> dict:
     return {"tag": tag, "attrs": attrs, "on_click": on_click_spec, "text": text, "children": children_specs}
 
 
-def _render_repeat(
-    node: IRNode, *, current_route: str, route_to_path: dict[str, str], page_state: dict, path: str = "root"
-) -> str:
+def _repeat_attrs_and_items(
+    node: IRNode, *, current_route: str, route_to_path: dict[str, str], page_state: dict, path: str
+) -> tuple[str, str]:
     """
-    `vdom-7`: `Repeat(name, template=...)` renders one real copy of its
-    template per element of `name`'s current (build-time) list value --
-    exactly like `Bind(...)`, this means a JS-disabled visitor sees the
-    genuine current list, not an empty placeholder. The container also
-    carries `data-ark-repeat-template` -- the same template compiled to
-    a JSON spec (`_repeat_template_spec`) -- so `renderRepeat`
-    (`arklight/backend/js/runtime/repeat.py`) can both keep these exact
-    elements (rather than re-creating and duplicating them -- see that
-    module's docstring) and build genuinely new ones after a later
-    `Action.append(...)`.
+    `vdom-7`: the attribute pair (`data-ark-repeat`, `data-ark-repeat-
+    template`) plus the rendered per-item markup for a `Repeat(name,
+    template=...)` node -- the part shared by `_render_repeat` (a bare
+    `Repeat(...)`, which wraps this in its own `<div>`) and
+    `_render_node`'s list-hoisting special case just below (`List
+    (Repeat(...))` and friends, which place these same two attributes
+    directly on the `<ul>`/`<ol>`/`<dl>` instead). Factored out so
+    both wrapping choices render byte-for-byte the same attributes and
+    items; only what carries them differs.
     """
     name = node.props["name"]
     template = node.children[0]
@@ -275,10 +281,36 @@ def _render_repeat(
         )
         for index, item in enumerate(items)
     )
-    return (
-        f'<div data-ark-repeat="{escape(str(name), quote=True)}" '
-        f'data-ark-repeat-template="{spec_json}">{rendered_items}</div>'
+    attrs = f' data-ark-repeat="{escape(str(name), quote=True)}" data-ark-repeat-template="{spec_json}"'
+    return attrs, rendered_items
+
+
+def _render_repeat(
+    node: IRNode, *, current_route: str, route_to_path: dict[str, str], page_state: dict, path: str = "root"
+) -> str:
+    """
+    `vdom-7`: `Repeat(name, template=...)` renders one real copy of its
+    template per element of `name`'s current (build-time) list value --
+    exactly like `Bind(...)`, this means a JS-disabled visitor sees the
+    genuine current list, not an empty placeholder. The container also
+    carries `data-ark-repeat-template` -- the same template compiled to
+    a JSON spec (`_repeat_template_spec`) -- so `renderRepeat`
+    (`arklight/backend/js/runtime/repeat.py`) can both keep these exact
+    elements (rather than re-creating and duplicating them -- see that
+    module's docstring) and build genuinely new ones after a later
+    `Action.append(...)`.
+
+    This bare form always wraps in a `<div>`. When a `Repeat(...)` is
+    the sole child of a `List`/`OrderedList`/`DescriptionList`
+    (`<ul>`/`<ol>`/`<dl>`), `_render_node` intercepts it before it ever
+    reaches here -- see that function's docstring for why a `<div>`
+    wrapper there is a real, confirmed accessibility defect, not just
+    a cosmetic one.
+    """
+    attrs, rendered_items = _repeat_attrs_and_items(
+        node, current_route=current_route, route_to_path=route_to_path, page_state=page_state, path=path
     )
+    return f"<div{attrs}>{rendered_items}</div>"
 
 
 def _render_children(
@@ -353,6 +385,41 @@ def _render_node(
 
     if tag in VOID_TAGS:
         return f"<{tag}{attrs} />"
+
+    if tag in _LIST_CONTAINER_TAGS and len(node.children) == 1:
+        # Confirmed bug fix: `List(Repeat(...))` (and the same shape
+        # under `OrderedList`/`DescriptionList`) used to render as
+        # `<ul><div data-ark-repeat="...">...<li>...</li>...</div></ul>`
+        # -- `_render_repeat`'s `<div>` wrapper landing between the
+        # `<ul>` and its `<li>` children. That's invalid HTML (only
+        # `<li>` -- or a small allowlist like `<script>`/`<template>`
+        # -- may appear directly inside `<ul>`/`<ol>`, and only
+        # `<dt>`/`<dd>` inside `<dl>`), and real assistive tech is not
+        # forgiving of it: axe-core flags it, and screen readers that
+        # compute a list's item count from direct `<li>` children stop
+        # announcing "list, N items" altogether once a `<div>` is
+        # interposed. Hoisting the exact same `data-ark-repeat`/
+        # `data-ark-repeat-template` attribute pair onto the `<ul>`/
+        # `<ol>`/`<dl>` itself, with no extra element in between, keeps
+        # every `<li>` a direct child -- valid markup, and still
+        # exactly what `renderRepeat` (`arklight/backend/js/runtime/
+        # repeat.py`) expects: a single `[data-ark-repeat]` element
+        # whose direct children are the live item list, which is just
+        # as true of this `<ul>` now as it was of the `<div>` before.
+        # Scoped to the sole-child case -- a list that mixes a
+        # `Repeat(...)` with other static children has nowhere
+        # non-invasive to hoist to, and keeps today's `<div>`-wrapped
+        # behavior.
+        only_child = node.children[0]
+        if isinstance(only_child, IRNode) and only_child.type == "Repeat":
+            repeat_attrs, rendered_items = _repeat_attrs_and_items(
+                only_child,
+                current_route=current_route,
+                route_to_path=route_to_path,
+                page_state=page_state,
+                path=f"{path}/Repeat[0]",
+            )
+            return f"<{tag}{attrs}{repeat_attrs}>{rendered_items}</{tag}>"
 
     inner = _render_children(
         node.children,
