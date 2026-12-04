@@ -58,29 +58,16 @@ documentation is the place to understand ARKlight in enough depth to decide
 whether it fits your project.
 
 > [!WARNING]
-> [Rei] Hey just a heads-up from the maintained.
-> 
-> [Rei] ARKlight is tool He has been working on
-> 
-> [Rei] for a while, personal reasons. It's
-> 
-> [Rei] clearly not ready for anything involving
-> 
-> [Rei] ⚠️ Production and until the compiler
-> 
-> [Rei] reaches a stable stage. ARKlight is only recommended
-> 
-> [Rei] for informal, personal, hobby projects.
-> 
-> [Rei] So if there's an audience waiting for it?
-> 
-> [Rei] Showing their support (eg: Stars, Forks, and such?)
-> 
-> [Rei] it motivates him.
-> 
+> [Rei] Hey just a heads-up from the maintainer. ARKlight is tool He has been working on for a while, personal reasons.
+>
+> [Rei] It's clearly not ready for anything involving ⚠️ Production/client-work until the compiler reaches a stable stage.
+>
+> [Rei] ARKlight is only **recommended** for informal, personal, hobby projects. So if there's an audience waiting for it?
+>
+> [Rei] Showing their support (eg: Stars, Forks, and such?) it motivates him.
 
 ARKlight is under active development. Status lives in exactly one
-place per kind of record: [`CHANGELOG.md`](https://github.com/ARKlight-Ecosystem/ARKlight/blob/main/CHANGELOG.md) for version
+place per kind of record: [`CHANGELOG.md`](https://github.com/ARKlight-Ecosystem/ARKlight/tree/main/docs/version%20history) for version
 history, [`PROGRESS.md`](https://github.com/ARKlight-Ecosystem/ARKlight/blob/main/PROGRESS.md) for the current snapshot and
 what's next, and [`docs/Foundational/ARCHITECTURE.md`](https://github.com/ARKlight-Ecosystem/ARKlight/blob/main/docs/Foundational/ARCHITECTURE.md)
 for the milestone roadmap. This page deliberately states no version
@@ -88,7 +75,7 @@ numbers or feature lists of its own, so it cannot fall out of date.
 
 Refer to [`docs/Foundational/EXPERIMENTAL-APIS.md`](https://github.com/ARKlight-Ecosystem/ARKlight/blob/main/docs/Foundational/EXPERIMENTAL-APIS.md) if you wished to use escape hatches.
 
-For AI Assisted Developer or Agent? Refer the [`ARKlight Skills Collections`](https://github.com/ARKlight-Ecosystem/Skills/) As it may help use ARKlight more effectively.
+For AI Assisted Developers or Agents? Refer the [`ARKlight Skills Collections`](https://github.com/ARKlight-Ecosystem/Skills/) As it may help use ARKlight more effectively.
 
 ## Install
 
