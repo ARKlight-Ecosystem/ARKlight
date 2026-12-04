@@ -1,4 +1,4 @@
-# ARKbase: A PocketBase-Shaped Data Service for ARKlight, Definable in Python or Rei
+# ARKbase: A PocketBase-Shaped Data Service for ARKlight, Definable in Python or Erina
 
 ## Status
 
@@ -10,7 +10,7 @@ Milestones table or `PROGRESS.md`'s Snapshot table, and nothing in this
 file authorizes work on any of it. Until a maintainer accepts it, real
 version numbers are not assigned; the stages below use `B0`-`B8`
 labels, the same convention
-`docs/Proposals/REI-DYNAMIC-CLASS-WASM-PROPOSAL.md` uses for its
+`docs/Far Future Concern/ERINA-DYNAMIC-CLASS-WASM-PROPOSAL.md` uses for its
 `DC0`-`DC5` ladder.
 
 Filed against `alpha` @ `ee106ca`. PocketBase was studied at commit
@@ -20,7 +20,7 @@ PocketBase below was checked against that checkout, and every claim
 about ARKlight against this tree. When this file is picked up for real
 it graduates to `docs/Proposals/` (per `docs/README.md`'s lifecycle
 table) and must be re-verified against whatever `alpha` has become by
-then, the way `docs/Proposals/REI-LANGUAGE-PROPOSAL.md` carries a
+then, the way `docs/Proposals/ERINA-LANGUAGE-PROPOSAL.md` carries a
 re-verification section.
 
 **Naming note.** "Backend" is avoided on purpose:
@@ -45,7 +45,7 @@ settled, by the maintainer, at three decisions:
    `arklight/search/` already uses stdlib `sqlite3` while
    `arklight/cli/live_streaming.py` and `arklight/cli/channel.py` already
    use stdlib `http.server`.
-3. **It must be possible in both Python and Rei.**
+3. **It must be possible in both Python and Erina.**
 
 This file turns those three decisions into a reviewable design and
 records where they collide with what the tree already says.
@@ -56,13 +56,13 @@ records where they collide with what the tree already says.
   shape, implemented with Python's standard library only, and the
   first concrete implementation anyone would write against the
   `Provider` contract.
-- **The Python/Rei parity contract lives at the *definition* layer.**
+- **The Python/Erina parity contract lives at the *definition* layer.**
   A "base" (collections, fields, access rules, auth settings) is
-  closed-vocabulary data, authorable in Python or in `.rei`, lowering
+  closed-vocabulary data, authorable in Python or in `.rin`, lowering
   to one canonical form. Acceptance criterion: the same definition
   written in both languages yields byte-identical canonical output.
   The *engine* that serves it is Python. Arbitrary-code hooks are
-  Python-only until Rei has a compute story, and this file does not
+  Python-only until Erina has a compute story, and this file does not
   promise otherwise (Section 3.2, Open question 1).
 - **It is not a small project.** PocketBase is roughly 57,000 lines of
   non-test Go (Section 2). This file proposes a ladder that ships
@@ -147,32 +147,32 @@ The behavior that matters for this design:
 | Realtime | SSE over the threaded server | One thread per open connection; a hard ceiling (Section 7, B7). |
 | JS hooks (goja VM) | Not replicated | See 3.2 and B8. |
 
-### 3.2 Both Python and Rei
+### 3.2 Both Python and Erina
 
-What the tree says about Rei as of `ee106ca`
-(`docs/Implementation/REI-LANGUAGE-ADDENDUM.md`):
+What the tree says about Erina as of `ee106ca`
+(`docs/Implementation/ERINA-LANGUAGE-ADDENDUM.md`):
 
-- Rei is a *source frontend*: `.rei` files lower to the same
+- Erina is a *source frontend*: `.rin` files lower to the same
   `dict[str, ARKNode]` and `CONFIG` shapes Python authoring produces.
   Nothing below that lowering changes.
-- Rei is never shipped to the browser and has no runtime of its own.
-- `arklight.config.rei` is **data-only**: one top-level initializer, no
+- Erina is never shipped to the browser and has no runtime of its own.
+- `arklight.config.rin` is **data-only**: one top-level initializer, no
   functions, no calls.
 - The Compute stage (constants, functions, a minimal evaluator) is
-  **blocked** on the Rei proposal's Open question 3 and holds no
+  **blocked** on the Erina proposal's Open question 3 and holds no
   version slot.
 - Dynamic classes compiled to WebAssembly
-  (`docs/Proposals/REI-DYNAMIC-CLASS-WASM-PROPOSAL.md`) are proposed,
+  (`docs/Far Future Concern/ERINA-DYNAMIC-CLASS-WASM-PROPOSAL.md`) are proposed,
   not accepted.
 
-So a data service **written in Rei** is not reachable under any spec
-in this tree. A data service **defined in Rei** is: schema, rules and
-settings are exactly the kind of closed, data-shaped content the Rei
+So a data service **written in Erina** is not reachable under any spec
+in this tree. A data service **defined in Erina** is: schema, rules and
+settings are exactly the kind of closed, data-shaped content the Erina
 ladder already lowers. This file therefore reads decision 3 as:
 
 > Every part of a base that is *data* must be authorable in Python or
-> in Rei with identical meaning. Every part that is *code* is Python
-> until Rei can express it.
+> in Erina with identical meaning. Every part that is *code* is Python
+> until Erina can express it.
 
 That reading is a working interpretation, not a settled one. It is
 Open question 1, and it should be confirmed or corrected first.
@@ -184,7 +184,7 @@ Open question 1, and it should be confirmed or corrected first.
 Both languages lower to a single, deterministic, JSON-serializable
 description. The engine reads only that form; it never imports the
 author's Python, so the two languages cannot diverge in behavior. This
-mirrors the invariant the Rei proposal already states for sites.
+mirrors the invariant the Erina proposal already states for sites.
 
 ### 4.2 Fields
 
@@ -238,8 +238,8 @@ Collection(
 ```
 
 ```
-// a data-only .rei definition, in the tree-expression style
-// REI-LANGUAGE-PROPOSAL.md section 2.3 already sketches
+// a data-only .rin definition, in the tree-expression style
+// ERINA-LANGUAGE-PROPOSAL.md section 2.3 already sketches
 Collection("posts",
     Field.text("title", required: true),
     Field.select("status", values: ["draft", "public"]),
@@ -334,14 +334,14 @@ Commitments this design would have to keep, each to be reviewed:
 | Stage | Scope | Depends on |
 | --- | --- | --- |
 | **B0** | Prerequisites, not work in this ladder: `v1.0` shipped; the `Provider` ladder (`v0.065`-`v0.070`) finished; a decision on a client data primitive (`JS-VOCABULARY-EXPANSION-PROPOSAL.md` Section 7) | -- |
-| **B1** | Definition layer: `Collection`, `Field.*`, `Rule.*`, canonical form, build-time validation, Python/Rei parity tests. No server, no SQLite. Useful alone: typo'd rules fail the build | B0 (Rei ladder for the `.rei` half) |
+| **B1** | Definition layer: `Collection`, `Field.*`, `Rule.*`, canonical form, build-time validation, Python/Erina parity tests. No server, no SQLite. Useful alone: typo'd rules fail the build | B0 (Erina ladder for the `.rin` half) |
 | **B2** | Storage: definition to SQLite DDL, migration plan from definition diffs, refuse-destructive default | B1 |
 | **B3** | Records API, query grammar, rule enforcement, loopback default, body limit, superuser created from the CLI (no UI) | B2 |
 | **B4** | Auth collections: password, signed tokens, verification and reset via the dev mail sink | B3 |
 | **B5** | Local files, batch, request logs, rate limiting | B3 |
 | **B6** | Admin dashboard authored in ARKlight itself | B3 plus a client data primitive |
 | **B7** | Realtime over SSE | B3 plus reopening `JS-VOCABULARY-EXPANSION-PROPOSAL.md` Section 8 |
-| **B8** | Hooks: declarative closed-vocabulary hooks (both languages); Python hook functions (Python only); Rei hooks unscheduled | B3; Rei Compute or dynamic classes |
+| **B8** | Hooks: declarative closed-vocabulary hooks (both languages); Python hook functions (Python only); Erina hooks unscheduled | B3; Erina Compute or dynamic classes |
 
 Unscheduled, no stage: generic OIDC, backups, S3, `view` collections,
 PocketBase schema import/export.
@@ -352,7 +352,7 @@ PocketBase schema import/export.
 - The 30 OAuth2 providers, S3, image thumbnails, a JS VM.
 - Multi-node, high availability, multi-tenant hosting.
 - Reading PocketBase's `pb_data` directory.
-- Replacing Python authoring, or shipping Rei to any runtime.
+- Replacing Python authoring, or shipping Erina to any runtime.
 - A stability promise for any of it before a maintainer gives one.
 
 ## 10. Provenance and licence
@@ -376,14 +376,14 @@ implementers) is Open question 8.
 - `docs/Proposals/JS-VOCABULARY-EXPANSION-PROPOSAL.md` Section 7
   (client data primitive) would gain a forcing use case; Section 8
   would be reopened for B7.
-- `docs/Implementation/REI-LANGUAGE-ADDENDUM.md`: a new data-only
-  `.rei` file kind for definitions, beyond `arklight.config.rei`.
+- `docs/Implementation/ERINA-LANGUAGE-ADDENDUM.md`: a new data-only
+  `.rin` file kind for definitions, beyond `arklight.config.rin`.
 
 ## 12. Open questions
 
-1. **What does "possible in both Python or Rei" mean?** This file
+1. **What does "possible in both Python or Erina" mean?** This file
    reads it as definition-layer parity (Section 3.2). If it means the
-   *engine* must be writable in Rei, that needs the dynamic-class
+   *engine* must be writable in Erina, that needs the dynamic-class
    proposal accepted and a host runtime that does not exist in this
    tree. Confirm the reading first.
 2. **Wire compatibility.** Mirror PocketBase's record URL shapes so

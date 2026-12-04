@@ -21,6 +21,16 @@ in `docs/Foundational/DESIGN-NOTES.md` follows -- referenced from `PROGRESS.md`'
 snapshot table, not summarized in `README.md` until it actually
 lands.
 
+**Two competing plans now sit in this same folder.**
+[`KAIOS-NATIVE-TARGET-PROPOSAL.md`](KAIOS-NATIVE-TARGET-PROPOSAL.md),
+deprioritised alongside this file as a Far Future concern, proposes a
+target-specialized backend instead of the packaging-only approach this
+document takes, and would supersede §§1-3 and §7 below if ever
+accepted -- without touching this document's manifest design,
+ZIP-reuse prerequisite, staged CLI ladder, or out-of-scope list. Read
+that proposal's own Status section before treating this document's
+§§1-3/§7 as settled.
+
 ## 1. What this is, in one line
 
 A new `arklight kaios` CLI backend that packages an existing

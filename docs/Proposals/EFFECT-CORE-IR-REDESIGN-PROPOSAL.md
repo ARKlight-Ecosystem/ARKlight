@@ -335,8 +335,8 @@ anything:
   move through `_lower_effects`.
 - `arklight/ir/binary.py` -- `.arklight` round-trip encoding for
   whatever replaces `KeyBinding`/the `Watch` node's `then=` tuple;
-  this format is also what the accepted-but-unstaged `.rei` frontend
-  (`REI-LANGUAGE-ADDENDUM.md`) will eventually need to target, which
+  this format is also what the accepted-but-unstaged `.rin` frontend
+  (`ERINA-LANGUAGE-ADDENDUM.md`) will eventually need to target, which
   is argument *for* doing this now rather than after a second frontend
   exists to migrate too (see Open Question 6).
 - `arklight/backend/html/attrs.py` and `page_render.py` -- the
@@ -442,12 +442,12 @@ suite, not a single big-bang rewrite:
    validation to behavior-safe `RunTarget`s (no `fetch_json`-class
    actions on a scroll-triggered effect) -- a validation-time
    restriction on the one shared vocabulary, not a second vocabulary.
-6. **Sequencing against `REI-LANGUAGE-ADDENDUM.md`.** The accepted
-   (if unscheduled past its first rungs) `.rei` frontend ultimately
+6. **Sequencing against `ERINA-LANGUAGE-ADDENDUM.md`.** The accepted
+   (if unscheduled past its first rungs) `.rin` frontend ultimately
    targets "the ARK AST, changing nothing below it" -- which means
-   whatever `EffectBinding` ends up being is also what `.rei`'s own
+   whatever `EffectBinding` ends up being is also what `.rin`'s own
    `Hotkey`/`Watch`/key-event syntax will need to lower into. Doing
-   this IR work before `.rei` exists means designing for a second
+   this IR work before `.rin` exists means designing for a second
    frontend that isn't built yet; doing it after means migrating two
    frontends' lowering code instead of one later. No strong recommendation
    here -- flagged because it changes how conservative Open Question 3's

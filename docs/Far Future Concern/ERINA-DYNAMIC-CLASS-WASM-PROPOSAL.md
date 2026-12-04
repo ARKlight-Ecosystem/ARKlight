@@ -1,21 +1,21 @@
-# Rei Dynamic Classes: A WASM-Compiled Tier for Business Logic
+# Erina Dynamic Classes: A WASM-Compiled Tier for Business Logic
 
 ## Status
 
 **Proposed. Not accepted, not staged, not scheduled against a version.**
 Requests no version slot -- `v0.081`-`v0.084` already belongs to the
-accepted Rei language ladder
-([`docs/Implementation/REI-LANGUAGE-ADDENDUM.md`](../Implementation/REI-LANGUAGE-ADDENDUM.md)),
+accepted Erina language ladder
+([`docs/Implementation/ERINA-LANGUAGE-ADDENDUM.md`](../Implementation/ERINA-LANGUAGE-ADDENDUM.md)),
 and this proposal's own placeholder stages below use `DC0`-`DC5`
 labels, the same convention
 [`AVM-WASM-SANDBOX-PROPOSAL.md`](AVM-WASM-SANDBOX-PROPOSAL.md)
 uses for its own unaccepted `A0`-`A6` ladder. Real version numbers are
 assigned only if a maintainer accepts this.
 
-**Origin:** every class shape Rei has today -- accepted in
-[`docs/Proposals/REI-LANGUAGE-PROPOSAL.md`](REI-LANGUAGE-PROPOSAL.md),
+**Origin:** every class shape Erina has today -- accepted in
+[`docs/Proposals/ERINA-LANGUAGE-PROPOSAL.md`](../Proposals/ERINA-LANGUAGE-PROPOSAL.md),
 landing across the four-rung ladder above -- is a **tree-authoring**
-class: one entry-point class per `.rei` file, one fixed
+class: one entry-point class per `.rin` file, one fixed
 `public static void site(Page X)` method per route, lowering to the
 exact `ARKNode(type, props, children)` shape Python authoring already
 produces. That shape is closed vocabulary on purpose (Section 3.1's
@@ -29,7 +29,7 @@ express cleanly. Today that logic either lives in hand-rolled
 `Derive.*`/`Predicate.*` registry entries (closed, but scalar-only and
 maintainer-curated) or falls through to `raw_postprocess` (open, but
 forfeits every guarantee the closed vocabulary provides). This
-proposal is a third option: a second, distinct Rei class kind --
+proposal is a third option: a second, distinct Erina class kind --
 **dynamic classes** -- compiled ahead-of-time to WebAssembly instead
 of lowered to ARK AST, carrying the parts of Java-adjacent syntax the
 accepted ladder deliberately left out (generics chief among them)
@@ -37,7 +37,7 @@ because the tree-authoring surface never needed them.
 
 ## TL;DR
 
-- A new top-level declaration in `.rei` source, sitting **beside** the
+- A new top-level declaration in `.rin` source, sitting **beside** the
   entry-point class the accepted ladder already defines, not replacing
   or extending it: `dynamic class Name<T> { ... }`.
 - Compiles to a **new backend target**, WebAssembly -- not to ARK AST,
@@ -59,7 +59,7 @@ because the tree-authoring surface never needed them.
   `ActionRef`/`PlatformAPIRef` sibling this project already has two
   precedents for -- never through `eval`, `new Function`, or any
   string-as-code path.
-- Gated as a **new, separate experimental tier**, not folded into RNI
+- Gated as a **new, separate experimental tier**, not folded into ENI
   or `provider-integration` -- see §6 for why.
 
 ## 1. What problem this solves that nothing else does
@@ -79,12 +79,12 @@ cover a different, narrower slice, and none covers this one:
 | `Derive.*`/`Predicate.*` registries | Small, pure, scalar derivations (`Derive.clamp`, `Predicate.in_range`, ...) | Maintainer-curated, one Python file per kind (`v0.061`-`v0.070`'s ten-rung ladder) -- a site author cannot add a new kind without a new ARKlight release |
 | `raw_postprocess` | The widest escape hatch that already exists | Forfeits every guarantee: no validation, no type system, no "only ship what's used," `ARKlight-ISSUE-REGISTER.md` #9/#52 already name it as the place escape hatches sit outside compiler guarantees |
 | `Provider` (`PROVIDER-SDK-ADDENDUM.md`) | A site talking to an **external service** at runtime | Explicitly not a compute story -- §6 of that proposal rules out "client-side data-fetch orchestration," and there's no external service here, just local computation |
-| RNI (`REI-LANGUAGE-ADDENDUM.md` Stage 4) | An escape hatch to arbitrary **JS** output the closed vocabulary doesn't cover | Authoring-side sugar over hand-written JS, still gated as "steps outside the intrinsic model" -- not a typed, generic, compiled-for-performance tier, and every RNI use is meant to be occasional, not the shape a whole pricing engine would take |
+| ENI (`ERINA-LANGUAGE-ADDENDUM.md` Stage 4) | An escape hatch to arbitrary **JS** output the closed vocabulary doesn't cover | Authoring-side sugar over hand-written JS, still gated as "steps outside the intrinsic model" -- not a typed, generic, compiled-for-performance tier, and every ENI use is meant to be occasional, not the shape a whole pricing engine would take |
 
 Dynamic classes are none of these: not a curated registry entry, not
 an unguarded escape hatch, not a network boundary, not a sprinkle of
-raw JS. They're a second, smaller compiler -- Rei source to WASM --
-sitting next to the first one (Rei source to ARK AST) the accepted
+raw JS. They're a second, smaller compiler -- Erina source to WASM --
+sitting next to the first one (Erina source to ARK AST) the accepted
 ladder already built, each honest about producing a different kind of
 output for a different kind of problem.
 
@@ -92,14 +92,13 @@ output for a different kind of problem.
 
 [`AVM-WASM-SANDBOX-PROPOSAL.md`](AVM-WASM-SANDBOX-PROPOSAL.md)
 also proposes WebAssembly and is easy to confuse with this one --
-worth stating the boundary as plainly as Open question 7 already does
-for "the two Reis":
+worth stating the boundary plainly:
 
 - **AVM** runs **existing, maintainer-curated, pre-built** JavaScript
   libraries inside isolated, discardable WASM sandboxes -- the payload
   is somebody else's npm package, orchestrated by ARKlight's own AVM
-  runtime, and nothing about it is authored in Rei or Python.
-- **Dynamic classes** compile **the site author's own Rei source** --
+  runtime, and nothing about it is authored in Erina or Python.
+- **Dynamic classes** compile **the site author's own Erina source** --
   code they wrote in this file, in this proposal's syntax -- ahead of
   time, the same way a C or Rust toolchain compiles source to WASM.
   There is no sandboxing story here because there is no untrusted
@@ -115,7 +114,7 @@ either one first, not a reason to treat them as the same proposal.
 
 Not a final grammar -- illustrative, to make "generics, real fields,
 compiled for speed" concrete against the tree-authoring surface's
-Section 5 sketch in `REI-LANGUAGE-PROPOSAL.md`:
+Section 5 sketch in `ERINA-LANGUAGE-PROPOSAL.md`:
 
 ```java
 // A dynamic class: computation, not markup. Never returns an ARKNode.
@@ -182,7 +181,7 @@ real options exist, and this proposal recommends the first:
 
 This is Open question 1 below, not settled here, but monomorphization
 is the leading candidate specifically because it needs nothing at
-runtime that isn't already true of every other Rei-compiled artifact:
+runtime that isn't already true of every other Erina-compiled artifact:
 zero dynamic dispatch the compiler couldn't resolve ahead of time.
 
 ## 5. What else this tier carries that the tree surface doesn't
@@ -197,30 +196,30 @@ ladder already fixed:
   ordinary compute problem, not a tree-construction one.
 - **Method overloading.** Explicitly left as "deliberately not
   resolved" for the tree-authoring `site` method in
-  `REI-LANGUAGE-ADDENDUM.md`'s v0.082 stage; dynamic classes need it
+  `ERINA-LANGUAGE-ADDENDUM.md`'s v0.082 stage; dynamic classes need it
   for the same reason any typed business-logic language does
   (`apply(T)` vs. `apply(List<T>)`), and resolving it here doesn't
   reopen that other, narrower question.
 - **Interfaces with default methods**, distinct from the tree-
   authoring side's Platform-APIs-as-`interface` sugar
-  (`REI-LANGUAGE-ADDENDUM.md` v0.084) -- that `interface` type-checks
+  (`ERINA-LANGUAGE-ADDENDUM.md` v0.084) -- that `interface` type-checks
   calls into `PLATFORM_API_REGISTRY` and carries no implementation of
   its own; a dynamic-class `interface` is an ordinary interface with
   real default-method bodies, compiled like everything else in this
   tier.
 - **Enums with fields**, C99's plain enumerator list
-  (`REI-LANGUAGE-PROPOSAL.md` §3.1's `stdint.h`-style precedent)
+  (`ERINA-LANGUAGE-PROPOSAL.md` §3.1's `stdint.h`-style precedent)
   being too thin for a business-logic tier that wants
   `enum Currency { USD(100), JPY(1) }`-shaped data alongside a tag.
 - **Exceptions and Platform APIs are explicitly reused, not
   reinvented.** A dynamic class's `try`/`catch`/`finally` is the exact
-  syntax `REI-LANGUAGE-ADDENDUM.md`'s v0.084 stage already lands on
+  syntax `ERINA-LANGUAGE-ADDENDUM.md`'s v0.084 stage already lands on
   the tree-authoring side, and a dynamic class that needs a Platform
   API capability calls through the same `interface` that stage
   defines -- this proposal only extends the *class* shape, never
   duplicates syntax the accepted ladder already settled.
 
-## 6. Why this needs its own gate, not RNI's or `provider-integration`'s
+## 6. Why this needs its own gate, not ENI's or `provider-integration`'s
 
 Three gated tiers now exist or are proposed once this lands, and each
 should stay narrow rather than becoming a catch-all:
@@ -228,27 +227,27 @@ should stay narrow rather than becoming a catch-all:
 | Tier | Registers in | Covers |
 | --- | --- | --- |
 | Experimental (`arklight/experimental.py`) | Every channel | Steps outside the intrinsic model, real cost to end users (`@media`, `raw-postprocess`, `css-import`, `provider-integration`) |
-| RNI (`REI-LANGUAGE-ADDENDUM.md` Stage 4, `arklight/rei_lang/rni.py`) | Alpha-gated | Rei's own escape hatch to arbitrary JS output the closed vocabulary doesn't cover |
+| ENI (`ERINA-LANGUAGE-ADDENDUM.md` Stage 4, `arklight/erina_lang/eni.py`) | Alpha-gated | Erina's own escape hatch to arbitrary JS output the closed vocabulary doesn't cover |
 | **Dynamic classes (this proposal)** | Alpha-gated, own registry | A distinct, compiled, typed tier -- **not** an escape hatch to unvalidated output; every dynamic class is fully type-checked and compiled before it ships |
 
-Folding this into RNI specifically would be a category error: RNI is
-for the moment a `.rei` author needs to reach past the vocabulary into
+Folding this into ENI specifically would be a category error: ENI is
+for the moment a `.rin` author needs to reach past the vocabulary into
 raw JS, an occasional, visible, ideally-rare event exactly like
 `raw_postprocess`. A dynamic class is the opposite shape -- a whole
 typed module, meant to be substantial, fully checked at build time,
-never "stepping outside the model" the way RNI's own gate assumes.
-Proposed as its own registry, `arklight/rei_lang/dynamic_class.py`,
+never "stepping outside the model" the way ENI's own gate assumes.
+Proposed as its own registry, `arklight/erina_lang/dynamic_class.py`,
 mirroring `ExperimentalFeature`'s shape one more time but with its own
 inline note (`🧬 [DYNAMIC CLASS COMPILED]`, illustrative) and its own
 end-of-build summary line, alpha-channel-gated the same maturity-gate
-way `REI-LANGUAGE-ADDENDUM.md`'s v0.081 stage already gates the
+way `ERINA-LANGUAGE-ADDENDUM.md`'s v0.081 stage already gates the
 language as a whole.
 
 ## 7. Relationship to the blocked "Compute" stage
 
-`REI-LANGUAGE-ADDENDUM.md` leaves one stage explicitly unscheduled:
+`ERINA-LANGUAGE-ADDENDUM.md` leaves one stage explicitly unscheduled:
 Compute (`const`, functions, a minimal build-time evaluator), blocked
-on the proposal's own Open question 3 -- what interprets a `.rei`
+on the proposal's own Open question 3 -- what interprets a `.rin`
 file's own computed expressions, since Python authoring got this for
 free from `exec`. This proposal is **not** that stage, and does not
 resolve Open question 3 -- Compute is about the tree-authoring side
@@ -271,7 +270,7 @@ proposal does not resolve it either.
   concern (a bump allocator or an arena, most likely -- Stage `DC2`'s
   problem, not decided here); it does not reach into or share state
   with the JS backend's `State`/vdom machinery.
-- **No general FFI to arbitrary WASM modules.** Only Rei-compiled
+- **No general FFI to arbitrary WASM modules.** Only Erina-compiled
   dynamic classes are callable this way -- no "load an arbitrary
   `.wasm` file" primitive, which would be exactly the kind of
   unvalidated escape hatch §6 above argues against.
@@ -280,14 +279,14 @@ proposal does not resolve it either.
   `Action.*`/`PlatformAPI.*` call today.
 - **No package ecosystem, no way to import someone else's dynamic
   class across sites.** Same "no stability, package ecosystem, LSP or
-  formatter in alpha" non-goal `REI-LANGUAGE-PROPOSAL.md` §6 already
+  formatter in alpha" non-goal `ERINA-LANGUAGE-PROPOSAL.md` §6 already
   states for the language as a whole.
 
 ## 9. Open questions
 
 1. **Generics: monomorphize or erase.** §4 recommends
    monomorphization; not settled here.
-2. **WASM toolchain.** Rei's own lexer/parser/type-checker (from
+2. **WASM toolchain.** Erina's own lexer/parser/type-checker (from
    `v0.082`) needs a code-generation backend targeting WASM bytecode
    -- hand-rolled, or emit a text-format (`.wat`) and shell out to an
    existing assembler (`wat2wasm`)? The second is a real external
@@ -317,7 +316,7 @@ proposal does not resolve it either.
    browser's WASM stack traces are notoriously unfriendly compared to
    a JS one?
 7. **Where the registry's inline banner and summary live** relative
-   to RNI's and Experimental's -- same shape, but should the
+   to ENI's and Experimental's -- same shape, but should the
    end-of-build report merge all three into one combined "gated
    features" block, or stay three separate sections the way
    Experimental and the (retired) Fun tier used to print separately?

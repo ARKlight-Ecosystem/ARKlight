@@ -2,7 +2,7 @@
 
 **Status:** PLANNED. Six stages (`S1`-`S6`), none started, **no version
 slots reserved** -- `v0.071`-`v0.078` belong to the Project Knowledge
-ladder and `v0.081`-`v0.084` to the Rei ladder, so real numbers are
+ladder and `v0.081`-`v0.084` to the Erina ladder, so real numbers are
 assigned when a stage is scheduled, not here. This file turns the
 accepted
 [`docs/Proposals/APP-SHELL-CAPABILITY-PROPOSAL.md`](../Proposals/APP-SHELL-CAPABILITY-PROPOSAL.md)
@@ -187,10 +187,11 @@ that changes what a route *is*.
   vocabulary, by design. Adding a backend does not change any stage
   above.
 - **WASM / worker-pool compute.** Covered by
-  `AVM-WASM-SANDBOX-PROPOSAL.md` and
-  `REI-DYNAMIC-CLASS-WASM-PROPOSAL.md`, both unaccepted. One recorded
-  interaction: AVM already notes workers do not survive app-shell
-  navigations. Unresolved and not blocked on by this ladder.
+  `docs/Far Future Concern/AVM-WASM-SANDBOX-PROPOSAL.md` and
+  `docs/Far Future Concern/ERINA-DYNAMIC-CLASS-WASM-PROPOSAL.md`, both
+  unaccepted and moved there 2026-12-05 (deprioritised, not rejected).
+  One recorded interaction: AVM already notes workers do not survive
+  app-shell navigations. Unresolved and not blocked on by this ladder.
 - **Permanently out, unchanged from the proposal:** a general route
   table, a persistent client-side component tree, live non-serializable
   object identity across a page boundary, and any arbitrary-expression

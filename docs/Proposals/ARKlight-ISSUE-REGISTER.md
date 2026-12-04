@@ -822,7 +822,7 @@ Not software bugs, but real issues for the alpha as a project.
 ARKlight is simultaneously pursuing: compiler frontend, semantic IR, HTML
 backend, CSS backend, JS runtime, components, PWA, `.ark` packaging,
 `.arklight` binary IR, Android, desktop, ACC, SBOM, CLI tooling, live
-streaming, editor integration, Rei, Project Knowledge, and future assistant
+streaming, editor integration, Erina, Project Knowledge, and future assistant
 tooling. The architecture is unusually coherent given the scope, but the
 breadth creates verification debt.
 

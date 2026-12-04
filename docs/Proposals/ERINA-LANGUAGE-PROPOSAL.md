@@ -3,17 +3,22 @@
 ## Status
 
 **Accepted as written -- staged as a four-rung ladder (`v0.081`-`v0.084`)
-in [`docs/Implementation/REI-LANGUAGE-ADDENDUM.md`](../Implementation/REI-LANGUAGE-ADDENDUM.md).**
-The two update blocks immediately below are kept as filed, in
+in [`docs/Implementation/ERINA-LANGUAGE-ADDENDUM.md`](../Implementation/ERINA-LANGUAGE-ADDENDUM.md)
+(renamed from `REI-LANGUAGE-ADDENDUM.md`; see the third Update block
+below). The language is now called **Erina**, with `.rin` source and
+config files -- see that Update block for the rename itself.**
+The three update blocks immediately below are kept as filed, in
 chronological order, since they are the actual decision trail this
 proposal was accepted on -- from "proposed, not accepted, alpha-only
 playground" through "the maintainer has decided Rei is the official
-native source language" to "accepted as written." The body of the
-proposal past those two blocks is otherwise unchanged from the
-original filing and is **not** rewritten to read as if it always
-described an accepted feature -- see the addendum linked above for
+native source language" to "accepted as written" to "renamed to
+Erina." The body of the proposal past those three blocks is otherwise
+unchanged from the original filing and is **not** rewritten to read as
+if it always described an accepted, renamed feature -- it still says
+"Rei" and ".rei" throughout, because that was this proposal's name at
+the time each passage was filed. See the addendum linked above for
 current landing order, per-stage status, and how it resolves this
-document's open questions.
+document's open questions under the current name.
 
 Originally filed against `alpha` @ `8cafffe` (`v0.06501`) in the
 Rei-Src workspace, and imported into this repo on 2026-09-20. Its
@@ -36,8 +41,9 @@ claims about ARKlight were re-checked against `alpha` @ `5a15ebb`
 > **Update 2026-09-21: Accepted, staged as a four-rung ladder.** The
 > maintainer has now accepted Rei the language as written, superseding
 > the "Not accepted as written" status above. Staged in
-> [`docs/Implementation/REI-LANGUAGE-ADDENDUM.md`](../Implementation/REI-LANGUAGE-ADDENDUM.md)
-> as `v0.081`-`v0.084` (the Compute stage, formerly Stage 3, is
+> [`docs/Implementation/REI-LANGUAGE-ADDENDUM.md`](../Implementation/ERINA-LANGUAGE-ADDENDUM.md)
+> (renamed to `ERINA-LANGUAGE-ADDENDUM.md`; see the third Update block
+> below) as `v0.081`-`v0.084` (the Compute stage, formerly Stage 3, is
 > unscheduled and holds no version slot -- still blocked on Open
 > question 3). This update also resolves five of the eleven open
 > questions below and settles the language-surface decisions the
@@ -163,6 +169,38 @@ claims about ARKlight were re-checked against `alpha` @ `5a15ebb`
 > New Open question 12: **RNI's grammar.** Block, annotation, or some
 > third shape -- decide alongside Stage 1's lexer/parser work, the same
 > way Open question 8 (source spans) is deferred there.
+
+> **Update 2026-12-05: Renamed to Erina.** Housekeeping pass, not a
+> design change -- nothing in Stages 0-4 or the Open questions below is
+> altered by this update, only the name. This directly resolves **Open
+> question 7 ("Two Reis")**: the language is no longer called "Rei" at
+> all, so there is nothing left to disambiguate, and future docs do not
+> need the "always say 'the Rei language'" guidance that question
+> asked for. It also supersedes the interim naming **Open question 10**
+> resolved this proposal's own Stage 0 toward (`arklight/rei_lang/`,
+> `tests/test_rei_lang_*.py`): those now read `arklight/erina_lang/`
+> and `tests/test_erina_lang_*.py` in the addendum, which is the living
+> document for package and test-glob names going forward. Concretely:
+>
+> - The language is **Erina**; its two file types are **`.rei` -> `.rin`**
+>   (site source) and **`arklight.config.rei` -> `arklight.config.rin`**
+>   (project config).
+> - **RNI (Rei Native Interface) is renamed ENI (Erina Native
+>   Interface)**, `arklight/rei_lang/rni.py` -> `arklight/erina_lang/eni.py`,
+>   following the same language-name substitution.
+> - `CONFIG["rei_lang"]` (Open question 6's resolution) is renamed
+>   `CONFIG["erina_lang"]`. The narrator's own `CONFIG["rei"]` is
+>   untouched -- it was never part of this collision to begin with.
+> - **Rei, the compiler narrator persona, keeps its name.** This rename
+>   is one-directional: only the language born from this proposal
+>   changes name. `arklight/compiler/rei/`, `tests/test_rei_narrator.py`,
+>   the `[Rei]` narration lines, and `CONFIG["rei"]`'s `default_mode`
+>   key are all unaffected.
+> - This proposal's own body below (everything from "Re-verification"
+>   onward, plus the two Update blocks above this one) is left exactly
+>   as filed under the old name, per this file's own stated convention
+>   of not rewriting history. `docs/Implementation/ERINA-LANGUAGE-ADDENDUM.md`
+>   is the living document and uses the new name throughout.
 
 ## Re-verification against `alpha` @ `5a15ebb` (`0.06511`)
 
