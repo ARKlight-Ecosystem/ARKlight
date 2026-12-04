@@ -15,6 +15,16 @@ with a structured component API, No templating language, while the output remain
 
 Motto: **Write Once, Compile Everywhere**
 
+
+
+[![PyPI](https://img.shields.io/pypi/v/arklight?style=flat-square&logo=pypi&logoColor=white)](https://pypi.org/project/arklight/)
+[![Python](https://img.shields.io/badge/python-%3E%3D3.10-3776AB?style=flat-square&logo=python&logoColor=white)](https://pypi.org/project/arklight/)
+[![Website](https://img.shields.io/website?url=https%3A%2F%2Farklight.arklight-compiler.workers.dev%2F&style=flat-square&label=website)](https://arklight.arklight-compiler.workers.dev/)
+[![GitHub Stars](https://img.shields.io/github/stars/ARKlight-Ecosystem/ARKlight?style=flat-square&logo=github)](https://github.com/ARKlight-Ecosystem/ARKlight)
+[![Website Source](https://img.shields.io/badge/website-source-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/ARKlight-Ecosystem/ARKlight.dev)
+
+
+
 </div>
 </td>
 </tr>
