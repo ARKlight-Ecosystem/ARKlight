@@ -31,6 +31,7 @@ jobs:
           ARKLIGHT_ACCEPT_LICENSE: "1"
         run: |
           python -m pip install --upgrade pip
+          pip install setuptools
           pip install -e . --config-settings=yes-i-agree-to-arklight-license=1
           pip install pytest
 
