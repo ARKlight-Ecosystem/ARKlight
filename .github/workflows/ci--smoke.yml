@@ -1,0 +1,60 @@
+name: CI Smoke Tests
+
+# Runs the test suite on every push and pull request, and publishes the
+# results as a GitHub Check (with a pass/fail/skip breakdown, visible
+# right on the Actions run page and on the commit/PR) rather than just
+# leaving a raw pytest log to scroll through.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  test:
+    name: pytest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ARKlight + test dependencies
+        env:
+          ARKLIGHT_ACCEPT_LICENSE: "1"
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e . --config-settings=yes-i-agree-to-arklight-license=1
+          pip install pytest
+
+      # `continue-on-error` so a red suite still produces a results
+      # file and a published report -- the job's own pass/fail is
+      # driven by the Test Report step below, which fails the run on
+      # a failed test via `fail-on-error`.
+      - name: Run tests (JUnit-XML output)
+        continue-on-error: true
+        run: pytest --junitxml=reports/results.xml
+
+      - name: Upload raw results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-results
+          path: reports/results.xml
+
+      - name: Publish test report
+        if: always()
+        uses: dorny/test-reporter@v1
+        with:
+          name: Pytest Results
+          path: reports/results.xml
+          reporter: java-junit
+          fail-on-error: true
+          fail-on-empty: true
