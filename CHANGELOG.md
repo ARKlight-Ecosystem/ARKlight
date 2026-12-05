@@ -7,6 +7,26 @@ SemVer.
 
 ## [Unreleased]
 
+## [0.070.2] -- `--upgrade-alpha` moves to the separate ARKlight-Alpha repo; README refresh
+
+Alpha is now its own repository
+([`ARKlight-Ecosystem/ARKlight-Alpha`](https://github.com/ARKlight-Ecosystem/ARKlight-Alpha))
+rather than a branch of this one.
+
+- `arklight --upgrade-alpha` no longer switches/pulls a branch in
+  place. It now prints what it's about to do, asks `Proceed? [y/N]`,
+  and -- only on an explicit yes -- clones `ARKlight-Alpha` into
+  `./ARKlight-Alpha` and installs it (editable) into a new, isolated
+  `./ARKlight-Alpha-venv`, never touching the current install or its
+  environment. Refuses to overwrite an existing `./ARKlight-Alpha`,
+  cleans up anything it created on failure, and adds both new paths to
+  the current repo's `.gitignore` when run inside one.
+- `docs/Foundational/CLI-REFERENCE.md` and `GETTING-STARTED.md` updated
+  to describe the new flow.
+- `README.md`: badge, licensing-notes, and status-wording revisions;
+  version-history link fix; `C_ARKlight` spelling correction; search
+  error message command fix.
+
 ## [0.070.1] -- README: point AI-assisted developers to the ARKlight Skills Collections
 
 Docs-only patch release; no behavior change.
