@@ -32,14 +32,14 @@ def _pyproject():
 def test_pyproject_version_is_v0070_in_the_mmm_pp_scheme():
     version = _pyproject()["project"]["version"]
     assert re.fullmatch(r"0\.\d{3}\.\d+", version), version
-    assert version == "0.070.0"
+    assert version == "0.070.2"
 
 
 def test_installed_metadata_is_the_pep440_normalization_of_pyproject():
-    # "0.070.0" -> "0.70.0": leading zeros are dropped by PEP 440
+    # "0.070.2" -> "0.70.2": leading zeros are dropped by PEP 440
     # normalization, and that is what --version reports.
-    assert installed_version("arklight") == "0.70.0"
-    assert arklight.__version__ == "0.70.0"
+    assert installed_version("arklight") == "0.70.2"
+    assert arklight.__version__ == "0.70.2"
 
 
 def test_channel_is_still_main():
