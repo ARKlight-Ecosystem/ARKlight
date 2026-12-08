@@ -110,10 +110,14 @@ If you built your site with ARKlight, feel free to show it off:
 <img src="https://raw.githubusercontent.com/ARKlight-Ecosystem/ARKlight/main/arklight-badge.svg" alt="Built with ARKlight" height="72">
 </p>
 
+![ARKlight](https://img.shields.io/badge/ARKlight-252525?style=for-the-badge)
+
 Markdown:
 
 ```md
 [![Built with ARKlight](https://raw.githubusercontent.com/ARKlight-Ecosystem/ARKlight/main/arklight-badge.svg)](https://github.com/ARKlight-Ecosystem/ARKlight)
+
+![ARKlight](https://img.shields.io/badge/ARKlight-252525?style=for-the-badge)
 ```
 
 HTML:
